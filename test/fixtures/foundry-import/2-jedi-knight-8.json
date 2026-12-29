@@ -1,0 +1,237 @@
+{
+  "format": "saga-builder/foundry-swse",
+  "version": 2,
+  "rules": "Wes-l-eye/Foundry-VTT-StarWars-SagaEdition@v14-finish (3f280e1)",
+  "size": "Medium",
+  "actor": {
+    "name": "Test 2 Jedi Knight 8",
+    "type": "character",
+    "img": "icons/svg/mystery-man.svg",
+    "system": {
+      "abilities": {
+        "str": {
+          "base": 12,
+          "customBonus": 0
+        },
+        "dex": {
+          "base": 16,
+          "customBonus": 0
+        },
+        "con": {
+          "base": 12,
+          "customBonus": 0
+        },
+        "int": {
+          "base": 10,
+          "customBonus": 0
+        },
+        "wis": {
+          "base": 13,
+          "customBonus": 0
+        },
+        "cha": {
+          "base": 15,
+          "customBonus": 0
+        }
+      },
+      "skills": {
+        "Endurance": {
+          "ability": "con"
+        },
+        "Gather Information": {
+          "ability": "cha"
+        },
+        "Use the Force": {
+          "trained": true
+        },
+        "Acrobatics": {
+          "trained": true
+        },
+        "Perception": {
+          "trained": true
+        }
+      },
+      "credits": 0,
+      "darkside": {
+        "value": 0
+      },
+      "details": {
+        "biography": "Built in Saga Builder — level 8 Human."
+      }
+    },
+    "flags": {
+      "saga-builder": {
+        "version": 2,
+        "rules": "Wes-l-eye/Foundry-VTT-StarWars-SagaEdition@v14-finish (3f280e1)"
+      }
+    }
+  },
+  "items": [
+    {
+      "name": "Human",
+      "type": "species",
+      "answers": [
+        "Human (Default)"
+      ],
+      "phase": 0
+    },
+    {
+      "name": "Jedi",
+      "type": "class",
+      "firstLevel": true,
+      "phase": 1
+    },
+    {
+      "name": "Jedi",
+      "type": "class",
+      "phase": 2
+    },
+    {
+      "name": "Jedi",
+      "type": "class",
+      "phase": 2
+    },
+    {
+      "name": "Jedi",
+      "type": "class",
+      "phase": 2
+    },
+    {
+      "name": "Jedi",
+      "type": "class",
+      "phase": 2
+    },
+    {
+      "name": "Jedi",
+      "type": "class",
+      "phase": 2
+    },
+    {
+      "name": "Jedi",
+      "type": "class",
+      "phase": 2
+    },
+    {
+      "name": "Jedi Knight",
+      "type": "class",
+      "phase": 2
+    },
+    {
+      "name": "Force Sensitivity",
+      "type": "feat",
+      "phase": 2
+    },
+    {
+      "name": "Weapon Proficiency",
+      "type": "feat",
+      "payloads": {
+        "payload": "Lightsabers"
+      },
+      "phase": 2
+    },
+    {
+      "name": "Weapon Proficiency",
+      "type": "feat",
+      "payloads": {
+        "payload": "Simple Weapons"
+      },
+      "phase": 2
+    },
+    {
+      "name": "Weapon Focus",
+      "type": "feat",
+      "payloads": {
+        "payload": "Lightsabers"
+      },
+      "phase": 2
+    },
+    {
+      "name": "Force Training",
+      "type": "feat",
+      "phase": 2
+    },
+    {
+      "name": "Weapon Finesse",
+      "type": "feat",
+      "phase": 2
+    },
+    {
+      "name": "Dodge",
+      "type": "feat",
+      "phase": 2
+    },
+    {
+      "name": "Block",
+      "type": "talent",
+      "phase": 2
+    },
+    {
+      "name": "Deflect",
+      "type": "talent",
+      "phase": 2
+    },
+    {
+      "name": "Elusive Target",
+      "type": "talent",
+      "phase": 2
+    },
+    {
+      "name": "Redirect Shot",
+      "type": "talent",
+      "phase": 2
+    },
+    {
+      "name": "Move Object",
+      "type": "forcePower",
+      "phase": 2
+    },
+    {
+      "name": "Lightsaber",
+      "type": "weapon",
+      "phase": 2
+    }
+  ],
+  "hpRolls": [
+    {
+      "class": "Jedi",
+      "classLevel": 2,
+      "value": 6
+    },
+    {
+      "class": "Jedi",
+      "classLevel": 3,
+      "value": 6
+    },
+    {
+      "class": "Jedi",
+      "classLevel": 4,
+      "value": 6
+    },
+    {
+      "class": "Jedi",
+      "classLevel": 5,
+      "value": 6
+    },
+    {
+      "class": "Jedi",
+      "classLevel": 6,
+      "value": 6
+    },
+    {
+      "class": "Jedi",
+      "classLevel": 7,
+      "value": 6
+    },
+    {
+      "class": "Jedi Knight",
+      "classLevel": 1,
+      "value": 6
+    }
+  ],
+  "expected": {
+    "level": 8,
+    "hp": 80,
+    "bab": 8
+  },
+  "warnings": []
+}

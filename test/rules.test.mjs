@@ -224,3 +224,16 @@ test("characters saved by the old builder are upgraded", () => {
   assert.ok(notes.some((n) => /jedi_battlemaster/.test(n)));
   assert.ok(notes.some((n) => /made_up/.test(n)));
 });
+
+test("Foundry import test characters are legal and their files are current", async () => {
+  const { FIXTURES } = await import("../scripts/make-import-fixtures.mjs");
+  const dir = new URL("./fixtures/foundry-import/", import.meta.url);
+  assert.equal(Object.keys(FIXTURES).length, 5);
+  for (const [file, ch] of Object.entries(FIXTURES)) {
+    const bad = calculateTimeline(ch).filter((s) => !s.isChoiceValid).map((s) => s.invalidReason);
+    assert.deepEqual(bad, [], file);
+    const saved = JSON.parse(fs.readFileSync(new URL(`${file}.json`, dir), "utf8"));
+    assert.deepEqual(saved, JSON.parse(JSON.stringify(buildFoundryExport(ch))), `${file}.json is stale: run node scripts/make-import-fixtures.mjs`);
+  }
+  assert.equal(fs.readFileSync(new URL("import-macro.js", dir), "utf8"), FOUNDRY_IMPORT_MACRO + "\n");
+});

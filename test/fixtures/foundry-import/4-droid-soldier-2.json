@@ -1,0 +1,154 @@
+{
+  "format": "saga-builder/foundry-swse",
+  "version": 2,
+  "rules": "Wes-l-eye/Foundry-VTT-StarWars-SagaEdition@v14-finish (3f280e1)",
+  "size": "Medium",
+  "actor": {
+    "name": "Test 4 Droid Soldier 2",
+    "type": "character",
+    "img": "icons/svg/mystery-man.svg",
+    "system": {
+      "abilities": {
+        "str": {
+          "base": 14,
+          "customBonus": 0
+        },
+        "dex": {
+          "base": 14,
+          "customBonus": 0
+        },
+        "con": {
+          "base": null,
+          "customBonus": 0
+        },
+        "int": {
+          "base": 12,
+          "customBonus": 0
+        },
+        "wis": {
+          "base": 10,
+          "customBonus": 0
+        },
+        "cha": {
+          "base": 8,
+          "customBonus": 0
+        }
+      },
+      "skills": {
+        "Endurance": {
+          "ability": "con"
+        },
+        "Gather Information": {
+          "ability": "cha"
+        },
+        "Mechanics": {
+          "trained": true
+        },
+        "Perception": {
+          "trained": true
+        }
+      },
+      "credits": 0,
+      "darkside": {
+        "value": 0
+      },
+      "details": {
+        "biography": "Built in Saga Builder — level 2 4th-Degree Droid Model."
+      }
+    },
+    "flags": {
+      "saga-builder": {
+        "version": 2,
+        "rules": "Wes-l-eye/Foundry-VTT-StarWars-SagaEdition@v14-finish (3f280e1)"
+      }
+    }
+  },
+  "items": [
+    {
+      "name": "4th-Degree Droid Model",
+      "type": "species",
+      "phase": 0
+    },
+    {
+      "name": "Soldier",
+      "type": "class",
+      "firstLevel": true,
+      "phase": 1
+    },
+    {
+      "name": "Soldier",
+      "type": "class",
+      "phase": 2
+    },
+    {
+      "name": "Armor Proficiency (Light)",
+      "type": "feat",
+      "phase": 2
+    },
+    {
+      "name": "Armor Proficiency (Medium)",
+      "type": "feat",
+      "phase": 2
+    },
+    {
+      "name": "Weapon Proficiency",
+      "type": "feat",
+      "payloads": {
+        "payload": "Pistols"
+      },
+      "phase": 2
+    },
+    {
+      "name": "Weapon Proficiency",
+      "type": "feat",
+      "payloads": {
+        "payload": "Rifles"
+      },
+      "phase": 2
+    },
+    {
+      "name": "Weapon Proficiency",
+      "type": "feat",
+      "payloads": {
+        "payload": "Simple Weapons"
+      },
+      "phase": 2
+    },
+    {
+      "name": "Point-Blank Shot",
+      "type": "feat",
+      "phase": 2
+    },
+    {
+      "name": "Weapon Focus",
+      "type": "feat",
+      "payloads": {
+        "payload": "Rifles"
+      },
+      "phase": 2
+    },
+    {
+      "name": "Armored Defense",
+      "type": "talent",
+      "phase": 2
+    },
+    {
+      "name": "Blaster Rifle",
+      "type": "weapon",
+      "phase": 2
+    }
+  ],
+  "hpRolls": [
+    {
+      "class": "Soldier",
+      "classLevel": 2,
+      "value": 6
+    }
+  ],
+  "expected": {
+    "level": 2,
+    "hp": 36,
+    "bab": 2
+  },
+  "warnings": []
+}

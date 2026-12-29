@@ -1,0 +1,209 @@
+{
+  "format": "saga-builder/foundry-swse",
+  "version": 2,
+  "rules": "Wes-l-eye/Foundry-VTT-StarWars-SagaEdition@v14-finish (3f280e1)",
+  "size": "Medium",
+  "actor": {
+    "name": "Test 5 Scoundrel 1 Soldier 3",
+    "type": "character",
+    "img": "icons/svg/mystery-man.svg",
+    "system": {
+      "abilities": {
+        "str": {
+          "base": 12,
+          "customBonus": 0
+        },
+        "dex": {
+          "base": 15,
+          "customBonus": 0
+        },
+        "con": {
+          "base": 12,
+          "customBonus": 0
+        },
+        "int": {
+          "base": 14,
+          "customBonus": 0
+        },
+        "wis": {
+          "base": 10,
+          "customBonus": 0
+        },
+        "cha": {
+          "base": 12,
+          "customBonus": 0
+        }
+      },
+      "skills": {
+        "Endurance": {
+          "ability": "con"
+        },
+        "Gather Information": {
+          "ability": "cha"
+        },
+        "Deception": {
+          "trained": true
+        },
+        "Stealth": {
+          "trained": true
+        },
+        "Perception": {
+          "trained": true
+        },
+        "Mechanics": {
+          "trained": true
+        },
+        "Pilot": {
+          "trained": true
+        },
+        "Initiative": {
+          "trained": true
+        }
+      },
+      "credits": 0,
+      "darkside": {
+        "value": 0
+      },
+      "details": {
+        "biography": "Built in Saga Builder — level 4 Human."
+      }
+    },
+    "flags": {
+      "saga-builder": {
+        "version": 2,
+        "rules": "Wes-l-eye/Foundry-VTT-StarWars-SagaEdition@v14-finish (3f280e1)"
+      }
+    }
+  },
+  "items": [
+    {
+      "name": "Human",
+      "type": "species",
+      "answers": [
+        "Human (Default)"
+      ],
+      "phase": 0
+    },
+    {
+      "name": "Scoundrel",
+      "type": "class",
+      "firstLevel": true,
+      "phase": 1
+    },
+    {
+      "name": "Soldier",
+      "type": "class",
+      "phase": 2
+    },
+    {
+      "name": "Soldier",
+      "type": "class",
+      "phase": 2
+    },
+    {
+      "name": "Soldier",
+      "type": "class",
+      "phase": 2
+    },
+    {
+      "name": "Point-Blank Shot",
+      "type": "feat",
+      "phase": 2
+    },
+    {
+      "name": "Weapon Proficiency",
+      "type": "feat",
+      "payloads": {
+        "payload": "Pistols"
+      },
+      "phase": 2
+    },
+    {
+      "name": "Weapon Proficiency",
+      "type": "feat",
+      "payloads": {
+        "payload": "Simple Weapons"
+      },
+      "phase": 2
+    },
+    {
+      "name": "Precise Shot",
+      "type": "feat",
+      "phase": 2
+    },
+    {
+      "name": "Skill Focus",
+      "type": "feat",
+      "payloads": {
+        "payload": "Stealth"
+      },
+      "phase": 2
+    },
+    {
+      "name": "Armor Proficiency (Light)",
+      "type": "feat",
+      "phase": 2
+    },
+    {
+      "name": "Weapon Focus",
+      "type": "feat",
+      "payloads": {
+        "payload": "Pistols"
+      },
+      "phase": 2
+    },
+    {
+      "name": "Toughness",
+      "type": "feat",
+      "phase": 2
+    },
+    {
+      "name": "Knack",
+      "type": "talent",
+      "phase": 2
+    },
+    {
+      "name": "Armored Defense",
+      "type": "talent",
+      "phase": 2
+    },
+    {
+      "name": "Indomitable",
+      "type": "talent",
+      "phase": 2
+    },
+    {
+      "name": "Blaster Pistol",
+      "type": "weapon",
+      "phase": 2
+    },
+    {
+      "name": "Blast Helmet and Vest",
+      "type": "armor",
+      "phase": 2
+    }
+  ],
+  "hpRolls": [
+    {
+      "class": "Soldier",
+      "classLevel": 1,
+      "value": 6
+    },
+    {
+      "class": "Soldier",
+      "classLevel": 2,
+      "value": 6
+    },
+    {
+      "class": "Soldier",
+      "classLevel": 3,
+      "value": 6
+    }
+  ],
+  "expected": {
+    "level": 4,
+    "hp": 44,
+    "bab": 3
+  },
+  "warnings": []
+}
