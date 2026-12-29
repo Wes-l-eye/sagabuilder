@@ -119,15 +119,34 @@ test("Force Training gives 1 + Wisdom modifier powers", () => {
   assert.equal(last(calculateTimeline(ch)).forcePowerSlots, 4);
 });
 
-test("multiclassing adds no trained skills; an Int increase does", () => {
+test("neither multiclassing nor a later Int increase adds trained skills", () => {
   const ch = make({ species: "Human", level: 4, abilityScores: { int: 13 },
     levelPlan: { 1: { classId: "Scoundrel" }, 2: { classId: "Soldier", startingFeat: "Armor Proficiency (Light)" }, 3: { classId: "Soldier" }, 4: { classId: "Soldier", asi1: "int", asi2: "dex" } } });
   const t = calculateTimeline(ch);
   assert.equal(calcSkillSlots(ch, t, 3), 4 + 1 + 1); // Scoundrel 4 + Int 1 + Human 1
-  assert.equal(calcSkillSlots(ch, t, 4), 7); // Int 14 -> +2
+  assert.equal(calcSkillSlots(ch, t, 4), 6); // Int 13 -> 14 at level 4 adds none
   assert.ok(t[1].feats.includes("Armor Proficiency (Light)"));
   assert.ok(!t[1].feats.includes("Armor Proficiency (Medium)"));
   assert.equal(t[1].isChoiceValid, true, t[1].invalidReason);
+});
+
+test("negative Con lowers HP every level, with at least 1 per level", () => {
+  const ch = make({ species: "Bothan", level: 3, hpMethod: "average", abilityScores: { con: 4 },
+    levelPlan: { 1: { classId: "Noble" }, 2: { classId: "Noble" }, 3: { classId: "Noble" } } });
+  const t = calculateTimeline(ch);
+  assert.equal(t[0].totalHP, 18 - 4); // Con 2 -> -4
+  assert.equal(t[1].totalHP, 18 - 4 + 1); // 4 - 4 = 0, raised to 1
+  assert.equal(t[2].totalHP, 18 - 4 + 2);
+});
+
+test("multiclassing into Jedi with Force Sensitivity makes Use the Force a class skill, still untrained", () => {
+  const ch = make({ species: "Human", level: 2,
+    levelPlan: { 1: { classId: "Scoundrel" }, 2: { classId: "Jedi", startingFeat: "Force Sensitivity" } } });
+  const t = calculateTimeline(ch);
+  assert.ok(t[1].feats.includes("Force Sensitivity"));
+  assert.ok(classSkillsFor(ch, t).has("Use the Force"));
+  assert.equal(calcSkillSlots(ch, t, 2), calcSkillSlots(ch, t, 1));
+  assert.ok(!(ch.trainedSkills || []).includes("Use the Force"));
 });
 
 test("droids: no Constitution, no Force", () => {

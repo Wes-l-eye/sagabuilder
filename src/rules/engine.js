@@ -150,7 +150,8 @@ export function calculateTimeline(ch) {
       state.fpBase = Math.max(state.fpBase, cls.forcePoints || 0);
 
       // Hit points
-      if (lvl === 1) state.hp = (cls.firstLevelHP || cls.hitDie * 3) + conMod;
+      // A negative Con modifier lowers HP at 1st level and on every level-up, but each level gives at least 1.
+      if (lvl === 1) state.hp = Math.max(1, (cls.firstLevelHP || cls.hitDie * 3) + conMod);
       else state.hp += Math.max(1, hpMethod.perLevel(cls.hitDie) + conMod);
 
       // Starting feats: all of them at 1st level; one of them when multiclassing into a base class.
@@ -250,8 +251,8 @@ export function calculateTimeline(ch) {
 }
 
 // Trained skills (Core Rulebook ch. 4): first class's trained skills + Int modifier (minimum 1),
-// plus species bonus trained skills, Skill Training feats, and one more per permanent point of
-// Int modifier gained later. Multiclassing does not add trained skills.
+// plus species bonus trained skills and Skill Training feats. Multiclassing adds no trained skills,
+// and a later Int increase does not add any either (no retroactive skills, unlike D&D 3.5).
 export function calcSkillSlots(ch, timeline, upToLevel) {
   const first = CLASSES_BY_NAME.get(ch.levelPlan?.[1]?.classId);
   if (!first || upToLevel < 1) return 0;
@@ -261,7 +262,6 @@ export function calcSkillSlots(ch, timeline, upToLevel) {
   const snap = timeline[Math.min(upToLevel, timeline.length) - 1];
   if (snap) {
     slots += snap.feats.filter((f) => f === "Skill Training" || f.startsWith("Skill Training (")).length;
-    slots += Math.max(0, mod(snap.snapshotScores.int) - int1);
   }
   return slots;
 }

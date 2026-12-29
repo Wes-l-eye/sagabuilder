@@ -893,7 +893,7 @@ export default function MasterSagaPlanner() {
                       {newSlots > 0 && (
                         <div style={{ background:"rgba(96,165,250,0.05)",border:"1px solid #1d4ed8",borderRadius:"6px",padding:"6px 10px" }}>
                           <div style={{ fontSize:"0.64rem",color:"#60a5fa",fontWeight:"bold" }}>
-                            📚 +{newSlots} Trained Skill{newSlots>1?"s":""}{lvl===1?" from your first class":" (Intelligence increase or Skill Training)"}
+                            📚 +{newSlots} Trained Skill{newSlots>1?"s":""}{lvl===1?" from your first class":" from Skill Training"}
                           </div>
                           <div style={{ fontSize:"0.62rem",color:"#334155",marginTop:"2px" }}>
                             Choose from the Trained Skills panel above. Total now: {slotsNow}

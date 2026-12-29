@@ -30,6 +30,17 @@ npm test
 - Point buy: 25 points (Core Rulebook) or 28 (the book's higher-powered option).
 - Hit points after 1st level: average (half die + 1, the default), maximum, or half die.
 
+## House rulings this build follows
+
+- A negative Con modifier lowers the hit points gained at 1st level and at every level-up, but each
+  level gives at least 1 hit point. (The v14 SWSE system currently ignores negative Con, so a
+  character with negative Con will show more HP in Foundry than here.)
+- Multiclassing gives no new trained skills. Your class skill list grows to include the new base
+  class's class skills, and Skill Training picks from that combined list.
+- Raising Intelligence at levels 4, 8, 12, 16 or 20 adds no trained skills.
+- Choosing Force Sensitivity as a multiclass starting feat makes Use the Force a class skill, but it
+  stays untrained until you take Skill Training.
+
 ## Exporting to Foundry VTT (v14)
 
 The Sync tab's **Foundry export** lists the character's species, class levels, feats, talents,
