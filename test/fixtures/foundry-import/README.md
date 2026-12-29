@@ -6,7 +6,7 @@ Foundry v14. Regenerate them with `npm run fixtures`; `npm test` fails if they g
 | File | Character | Builder expects (level / HP / BAB) | What it checks |
 |---|---|---|---|
 | 1-jedi-1.json | Human Jedi 1 | 1 / 31 / 1 | species, starting feats, Force Training, a talent, powers, a lightsaber |
-| 2-jedi-knight-8.json | Human Jedi 7, Jedi Knight 1 | 8 / 80 / 8 | prestige class, four talents, ability increases at 4 and 8, rolled HP per level |
+| 2-jedi-knight-8.json | Human Jedi 7, Jedi Knight 1 | 8 / 80 / 8 | prestige class, five talents, three Jedi bonus feats, two Force powers, ability increases at 4 and 8, rolled HP per level |
 | 3-bothan-noble-negative-con.json | Bothan Noble 3, Con 4 | 3 / 17 / 2 | negative Con: 18 - 3 at 1st level, then 1 HP a level (minimum); 8 trained skills |
 | 4-droid-soldier-2.json | 4th-Degree Droid Soldier 2 | 2 / 36 / 2 | no Constitution, walking locomotion (speed 6), class bonus feat with a choice (Weapon Focus (Rifles)) |
 | 5-scoundrel-soldier-multiclass.json | Human Scoundrel 1, Soldier 3 | 4 / 44 / 3 | multiclass starting feat, Toughness, armor, Int increase at 4 adds no trained skill |
