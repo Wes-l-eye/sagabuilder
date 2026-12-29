@@ -1,0 +1,207 @@
+// Rules and export checks. Run with `npm test`.
+// Set SWSE_SYSTEM=/path/to/Foundry-VTT-StarWars-SagaEdition to also check the export against that checkout.
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import {
+  SPECIES_BY_NAME, CLASSES_BY_NAME, CLASSES, FEATS, FEAT_BASES_BY_NAME, featById, TALENTS, TALENTS_BY_NAME, SKILL_NAMES, talentsFor,
+} from "../src/rules/data.js";
+import { calculateTimeline, calcSkillSlots, classSkillsFor, deriveStats } from "../src/rules/engine.js";
+import { buildFoundryExport, FOUNDRY_IMPORT_MACRO } from "../src/rules/foundry-export.js";
+import { DEFAULT_CH, migrateCharacter } from "../src/rules/legacy.js";
+
+const make = (over) => ({ ...DEFAULT_CH, ...over, abilityScores: { ...DEFAULT_CH.abilityScores, ...(over.abilityScores || {}) } });
+const last = (t) => t[t.length - 1];
+
+// ── Data checks against the Saga Edition Core Rulebook ─────────────────────────────────────────
+test("core species ability modifiers and sizes", () => {
+  const expect = {
+    Bothan: { dex: 2, con: -2 }, Cerean: { int: 2, wis: 2, dex: -2 }, Duros: { dex: 2, int: 2, con: -2 },
+    Ewok: { dex: 2, str: -2 }, Gamorrean: { str: 2, dex: -2, int: -2 }, Gungan: { dex: 2, int: -2, cha: -2 },
+    Human: {}, Ithorian: { wis: 2, cha: 2, dex: -2 }, "Kel Dor": { dex: 2, wis: 2, con: -2 },
+    "Mon Calamari": { int: 2, wis: 2, con: -2 }, Quarren: { con: 2, wis: -2, cha: -2 }, Rodian: { dex: 2, wis: -2, cha: -2 },
+    Sullustan: { dex: 2, con: -2 }, Trandoshan: { str: 2, dex: -2 }, "Twi'lek": { cha: 2, wis: -2 },
+    Wookiee: { str: 4, con: 2, dex: -2, wis: -2, cha: -2 }, Zabrak: {},
+    "1st-Degree Droid Model": { int: 2, wis: 2, str: -2 }, "2nd-Degree Droid Model": { int: 2, cha: -2 },
+    "3rd-Degree Droid Model": { wis: 2, cha: 2, str: -2 }, "4th-Degree Droid Model": { dex: 2, int: -2, cha: -2 },
+    "5th-Degree Droid Model": { str: 4, int: -4, cha: -4 },
+  };
+  for (const [name, mods] of Object.entries(expect)) {
+    const s = SPECIES_BY_NAME.get(name);
+    assert.ok(s, `${name} missing`);
+    assert.deepEqual(s.mods, mods, name);
+  }
+  assert.equal(SPECIES_BY_NAME.get("Wookiee").size, "Medium");
+  assert.equal(SPECIES_BY_NAME.get("Ewok").size, "Small");
+  assert.equal(SPECIES_BY_NAME.get("Ewok").speed, 4);
+  assert.deepEqual(SPECIES_BY_NAME.get("Zabrak").defense, { fort: 1, ref: 1, will: 1, naturalArmor: 0 });
+  const human = SPECIES_BY_NAME.get("Human");
+  assert.ok(human.bonusFeat && human.bonusTrainedSkills === 1);
+});
+
+test("base classes: hit points, defenses, trained skills, starting feats, credits", () => {
+  const expect = {
+    Jedi: [10, 30, { fort: 1, ref: 1, will: 1 }, 2, ["Force Sensitivity", "Weapon Proficiency (Lightsabers)", "Weapon Proficiency (Simple Weapons)"], 750],
+    Noble: [6, 18, { fort: 0, ref: 1, will: 2 }, 6, ["Linguist", "Weapon Proficiency (Pistols)", "Weapon Proficiency (Simple Weapons)"], 3000],
+    Scoundrel: [6, 18, { fort: 0, ref: 2, will: 1 }, 4, ["Point-Blank Shot", "Weapon Proficiency (Pistols)", "Weapon Proficiency (Simple Weapons)"], 1875],
+    Scout: [8, 24, { fort: 1, ref: 2, will: 0 }, 5, ["Shake It Off", "Weapon Proficiency (Pistols)", "Weapon Proficiency (Rifles)", "Weapon Proficiency (Simple Weapons)"], 1875],
+    Soldier: [10, 30, { fort: 2, ref: 1, will: 0 }, 3, ["Armor Proficiency (Light)", "Armor Proficiency (Medium)", "Weapon Proficiency (Pistols)", "Weapon Proficiency (Rifles)", "Weapon Proficiency (Simple Weapons)"], 1875],
+  };
+  for (const [name, [die, hp, def, ts, feats, credits]] of Object.entries(expect)) {
+    const c = CLASSES_BY_NAME.get(name);
+    assert.equal(c.hitDie, die, name); assert.equal(c.firstLevelHP, hp, name);
+    assert.deepEqual(c.defenses, def, name); assert.equal(c.trainedSkills, ts, name);
+    assert.deepEqual([...c.startingFeats].sort(), [...feats].sort(), name);
+    assert.equal(c.startingCredits.average, credits, name);
+    assert.equal(c.forcePoints, 5, name);
+  }
+  const bab20 = (n) => CLASSES_BY_NAME.get(n).levels.reduce((s, l) => s + l.bab, 0);
+  assert.equal(bab20("Jedi"), 20); assert.equal(bab20("Soldier"), 20);
+  assert.equal(bab20("Noble"), 15); assert.equal(bab20("Scoundrel"), 15); assert.equal(bab20("Scout"), 15);
+  assert.ok(CLASSES_BY_NAME.get("Jedi").classSkills.includes("Knowledge (Galactic Lore)"));
+  assert.ok(!CLASSES_BY_NAME.get("Jedi").classSkills.includes("Stealth"));
+});
+
+test("every name the builder can export exists in the system compendium data", () => {
+  for (const c of CLASSES) for (const f of c.startingFeats) assert.ok(featById(f), `${c.name} starting feat ${f}`);
+  for (const s of SPECIES_BY_NAME.values()) for (const f of [...s.grantedFeats, ...s.conditionalFeats]) assert.ok(featById(f), `${s.name}: ${f}`);
+  for (const t of TALENTS) assert.ok(t.providers.length > 0, t.name);
+  assert.equal(new Set(FEATS.map((f) => f.id)).size, FEATS.length, "feat ids are unique");
+  // Feats with a choice are exported as their compendium name plus the choice.
+  for (const f of FEATS) assert.ok(FEAT_BASES_BY_NAME.has(f.payload ? f.base : f.name), f.name);
+});
+
+// ── Progression rules ─────────────────────────────────────────────────────────────────────────
+const jedi = (level, plan = {}) => make({
+  name: "Jedi", species: "Human", level, abilityScores: { str: 12, dex: 14, con: 12, int: 10, wis: 12, cha: 14 },
+  trainedSkills: ["Use the Force", "Acrobatics", "Perception"],
+  levelPlan: Object.fromEntries([...Array(level)].map((_, i) => [i + 1, { classId: "Jedi", ...(plan[i + 1] || {}) }])),
+});
+
+test("1st-level Jedi", () => {
+  const t = calculateTimeline(jedi(1));
+  const s = t[0];
+  assert.equal(s.totalHP, 31); // 30 + Con 1
+  assert.equal(s.bab, 1);
+  assert.equal(s.forcePoints, 5);
+  assert.deepEqual(s.slots.talentProviders, ["Jedi Talent Trees", "Force Talent Trees"]); // Force Sensitivity
+  assert.ok(s.slots.general && s.slots.species && !s.slots.classFeat);
+  const d = deriveStats(jedi(1), s);
+  assert.equal(d.reflex, 10 + 1 + 2 + 1); assert.equal(d.fortitude, 10 + 1 + 1 + 1); assert.equal(d.will, 10 + 1 + 1 + 1);
+  assert.equal(calcSkillSlots(jedi(1), t, 1), 3); // 2 + Int 0 + Human 1
+  assert.ok(classSkillsFor(jedi(1)).has("Use the Force"));
+});
+
+test("Jedi Knight needs BAB +7 before the level is taken", () => {
+  const ch7 = jedi(8);
+  ch7.levelPlan[7] = { classId: "Jedi Knight" };
+  assert.match(calculateTimeline(ch7)[6].invalidReason, /Base Attack Bonus 7/);
+  const ok = jedi(8); ok.levelPlan[8] = { classId: "Jedi Knight" };
+  const t = calculateTimeline(ok);
+  assert.equal(t[7].isChoiceValid, true, t[7].invalidReason);
+  assert.equal(t[7].forcePoints, 6 + 4);
+  assert.ok(t[7].manualChecks.some((m) => /Jedi Force Tradition|Lightsaber/.test(m)));
+});
+
+test("feat prerequisites and class bonus feat lists", () => {
+  const ch = jedi(4, { 2: { bonusFeat: "Power Attack" }, 4: { bonusFeat: "Weapon Focus (Lightsabers)" } });
+  const t = calculateTimeline(ch);
+  assert.match(t[1].invalidReason, /Strength 13/);
+  assert.equal(t[3].isChoiceValid, true, t[3].invalidReason);
+  const bad = jedi(2, { 2: { bonusFeat: "Armor Proficiency (Heavy)" } });
+  assert.match(calculateTimeline(bad)[1].invalidReason, /not on the Jedi bonus feat list/);
+});
+
+test("Force Training gives 1 + Wisdom modifier powers", () => {
+  const ch = jedi(1, { 1: { generalFeat: "Force Training" } });
+  ch.abilityScores.wis = 16;
+  assert.equal(last(calculateTimeline(ch)).forcePowerSlots, 4);
+});
+
+test("multiclassing adds no trained skills; an Int increase does", () => {
+  const ch = make({ species: "Human", level: 4, abilityScores: { int: 13 },
+    levelPlan: { 1: { classId: "Scoundrel" }, 2: { classId: "Soldier", startingFeat: "Armor Proficiency (Light)" }, 3: { classId: "Soldier" }, 4: { classId: "Soldier", asi1: "int", asi2: "dex" } } });
+  const t = calculateTimeline(ch);
+  assert.equal(calcSkillSlots(ch, t, 3), 4 + 1 + 1); // Scoundrel 4 + Int 1 + Human 1
+  assert.equal(calcSkillSlots(ch, t, 4), 7); // Int 14 -> +2
+  assert.ok(t[1].feats.includes("Armor Proficiency (Light)"));
+  assert.ok(!t[1].feats.includes("Armor Proficiency (Medium)"));
+  assert.equal(t[1].isChoiceValid, true, t[1].invalidReason);
+});
+
+test("droids: no Constitution, no Force", () => {
+  const ch = make({ species: "4th-Degree Droid Model", level: 2, abilityScores: { str: 14 }, levelPlan: { 1: { classId: "Soldier" }, 2: { classId: "Jedi" } } });
+  const t = calculateTimeline(ch);
+  assert.equal(t[0].snapshotScores.con, null);
+  assert.equal(t[0].totalHP, 30);
+  assert.match(t[1].invalidReason, /Droids cannot/);
+  assert.equal(deriveStats(ch, t[0]).fortitude, 10 + 1 + 2 + 2); // Str mod for droids
+});
+
+test("size and armor", () => {
+  const ewok = make({ species: "Ewok", level: 1, abilityScores: { dex: 14 }, levelPlan: { 1: { classId: "Scout" } } });
+  const d = deriveStats(ewok, calculateTimeline(ewok)[0]);
+  assert.equal(d.reflex, 10 + 1 + 3 + 2 + 1); // Dex 16 after species
+  assert.equal(d.skills.find((s) => s.name === "Stealth").total, 3 + 5);
+  const trooper = make({ species: "Human", level: 1, abilityScores: { dex: 16 }, armor: [{ id: "Battle Armor", equipped: true }], levelPlan: { 1: { classId: "Soldier" } } });
+  const td = deriveStats(trooper, calculateTimeline(trooper)[0]);
+  assert.equal(td.reflex, 10 + 8 + 2 + 1); // armor +8 replaces level, Dex capped at +2
+  assert.equal(td.speed, 4);
+});
+
+// ── Export ────────────────────────────────────────────────────────────────────────────────────
+test("Foundry export lists system items in level order", () => {
+  const e = buildFoundryExport(jedi(3, { 1: { talent: "Deflect", generalFeat: "Weapon Focus (Lightsabers)", humanBonusFeat: "Force Training" }, 3: { talent: "Block" } }));
+  assert.equal(e.format, "saga-builder/foundry-swse");
+  assert.deepEqual(e.items.filter((i) => i.type === "class").map((i) => [i.name, i.phase]), [["Jedi", 1], ["Jedi", 2], ["Jedi", 2]]);
+  assert.deepEqual(e.items[0], { name: "Human", type: "species", answers: ["Human (Default)"], phase: 0 });
+  assert.ok(e.items.some((i) => i.type === "feat" && i.name === "Weapon Proficiency" && i.payloads?.payload === "Lightsabers"));
+  assert.ok(e.items.some((i) => i.type === "feat" && i.name === "Force Sensitivity" && !i.payloads));
+  assert.ok(e.items.some((i) => i.type === "talent" && i.name === "Block"));
+  assert.deepEqual(e.hpRolls, [{ class: "Jedi", classLevel: 2, value: 6 }, { class: "Jedi", classLevel: 3, value: 6 }]);
+  assert.equal(e.actor.system.abilities.str.base, 12); // species bonuses come from the system's trait items
+  assert.equal(e.actor.system.skills.Endurance.ability, "con");
+  assert.equal(e.actor.system.skills["Use the Force"].trained, true);
+  for (const k of Object.keys(e.actor.system.skills)) assert.ok(SKILL_NAMES.includes(k), k);
+});
+
+test("import macro is valid script", () => {
+  const AsyncFunction = (async () => {}).constructor;
+  assert.doesNotThrow(() => new AsyncFunction(FOUNDRY_IMPORT_MACRO));
+});
+
+test("export matches the Foundry system checkout", { skip: !process.env.SWSE_SYSTEM }, () => {
+  const root = process.env.SWSE_SYSTEM;
+  const template = JSON.parse(fs.readFileSync(path.join(root, "template.json"), "utf8"));
+  const skillsSrc = fs.readFileSync(path.join(root, "module/actor/data/templates/skills.mjs"), "utf8");
+  const abilitiesSrc = fs.readFileSync(path.join(root, "module/actor/data/templates/abilities.mjs"), "utf8");
+  const e = buildFoundryExport(jedi(8, { 8: { classId: "Jedi Knight" } }));
+  for (const i of e.items) assert.ok(template.Item.types.includes(i.type), `item type ${i.type}`);
+  assert.ok(template.Actor.types.includes(e.actor.type));
+  for (const k of Object.keys(e.actor.system.skills)) assert.ok(skillsSrc.includes(`${/\W/.test(k) ? `"${k}"` : k}: this.#_skillProperties`), `skill key ${k}`);
+  for (const f of ["base", "customBonus"]) assert.ok(abilitiesSrc.includes(`${f}: new fields.`), `ability field ${f}`);
+  const systemSrc = fs.readFileSync(path.join(root, "module/actor/actor.mjs"), "utf8");
+  assert.ok(/async addItems\(criteria = \{\}\)/.test(systemSrc), "SWSEActor.addItems exists");
+  assert.ok(fs.readFileSync(path.join(root, "module/actor/actor-sheet.mjs"), "utf8").includes("updateItemEffectAttribute(value, itemId, level, attributeKey"), "sheet HP setter exists");
+  assert.ok(fs.readFileSync(path.join(root, "module/swse.mjs"), "utf8").includes("SWSEActor,"), "game.swse.SWSEActor exists");
+});
+
+// ── Old saves ─────────────────────────────────────────────────────────────────────────────────
+test("characters saved by the old builder are upgraded", () => {
+  const { ch, notes } = migrateCharacter({
+    name: "Old", species: "bothan", level: 3, abilityScores: { str: 10, dex: 16, con: 12, int: 14, wis: 10, cha: 12 },
+    trainedSkills: ["Stealth"], weapons: [{ id: "blaster_pistol", name: "Blaster Pistol", equipped: true }],
+    levelPlan: { 1: { classId: "scoundrel", bonusFeat: "wf_pistols", talent: "made_up" }, 2: { classId: "jedi_battlemaster" }, 3: { classId: "soldier" } },
+    destiny: "destruction",
+  });
+  assert.equal(ch.species, "Bothan");
+  assert.equal(ch.levelPlan[1].classId, "Scoundrel");
+  assert.equal(ch.levelPlan[1].generalFeat, "Weapon Focus (Pistols)");
+  assert.equal(ch.levelPlan[2].classId, undefined);
+  assert.equal(ch.levelPlan[3].classId, "Soldier");
+  assert.equal(ch.weapons[0].id, "Blaster Pistol");
+  assert.equal(ch.destiny, "Destruction");
+  assert.ok(notes.some((n) => /jedi_battlemaster/.test(n)));
+  assert.ok(notes.some((n) => /made_up/.test(n)));
+});
