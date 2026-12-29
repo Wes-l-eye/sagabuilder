@@ -14,12 +14,14 @@ if (data?.format !== "saga-builder/foundry-swse") return ui.notifications.error(
 if (game.system.id !== "swse") return ui.notifications.error("This world does not use the Star Wars Saga Edition system.");
 const problems = [...(data.warnings || [])];
 
+// Foundry drops skills it doesn't know while creating the actor (and can change the data passed in),
+// so keep a copy of the trained skills now and check them afterwards.
+const trainedSkillNames = Object.entries(data.actor.system?.skills || {}).filter(([, sk]) => sk?.trained).map(([name]) => name);
 const SWSEActor = game.swse.SWSEActor;
-const [actor] = await SWSEActor.create([data.actor]);
+const [actor] = await SWSEActor.create([foundry.utils.deepClone(data.actor)]);
 if (!actor) return ui.notifications.error("The actor could not be created.");
-// Skills the system doesn't know are dropped when the actor is created, so name them.
-for (const [name, skill] of Object.entries(data.actor.system.skills || {})) {
-  if (skill.trained && !actor.system.skills?.[name]) problems.push(`Unknown skill, not trained: ${name}`);
+for (const name of trainedSkillNames) {
+  if (!actor.system.skills?.[name]) problems.push(`Unknown skill, not trained: ${name}`);
 }
 actor.prepareData();
 actor.skipPrepare = true;

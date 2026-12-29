@@ -310,3 +310,39 @@ test("saved characters lose trained skills that aren't Saga Edition skills", () 
   assert.deepEqual(ch.trainedSkills, ["Perception"]);
   assert.ok(notes.some((n) => n.includes("Insight")));
 });
+
+// Runs the import macro against a stand-in for Foundry, to check what it reports.
+async function runMacroWithFakeFoundry(exportData, { dropSkills = [] } = {}) {
+  const notes = [];
+  const items = [];
+  const actor = {
+    name: exportData.actor.name, system: { skills: {}, health: { max: 30 }, level: { value: exportData.expected?.level } },
+    items: { find: (fn) => items.find(fn), some: (fn) => items.some(fn) },
+    prepareData() {}, async addItems({ items: list }) { for (const i of list) items.push({ id: `i${items.length}`, ...i, finalName: i.payloads ? `${i.name} (${i.payloads.payload})` : i.name }); },
+    async equipItem() {}, async updateEmbeddedDocuments() {}, async update() {},
+    sheet: { async updateItemEffectAttribute() {}, render() {} }, baseAttackBonus: exportData.expected?.bab, speed: "Walking Speed 6",
+  };
+  const g = {
+    foundry: { applications: { api: { DialogV2: { prompt: async () => JSON.stringify(exportData) } } }, utils: { deepClone: (o) => JSON.parse(JSON.stringify(o)) } },
+    game: { system: { id: "swse" }, swse: { SWSEActor: { async create([src]) {
+      // Like Foundry: keep only skills the data model knows, and strip the rest from the source too.
+      for (const k of Object.keys(src.system.skills)) { if (dropSkills.includes(k)) delete src.system.skills[k]; else actor.system.skills[k] = { trained: !!src.system.skills[k].trained }; }
+      return [actor];
+    } } } },
+    ui: { notifications: { info: (m) => notes.push(m), warn: (m) => notes.push(m), error: (m) => notes.push(m) } },
+    console: { log() {}, warn() {} },
+    setTimeout: (fn) => fn(),
+  };
+  const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
+  await new AsyncFunction(...Object.keys(g), FOUNDRY_IMPORT_MACRO)(...Object.values(g));
+  return notes;
+}
+
+test("import macro names a trained skill Foundry doesn't know", async () => {
+  const e = buildFoundryExport(jedi(1));
+  e.actor.system.skills["Insight"] = { trained: true }; // e.g. an export edited by hand
+  const notes = await runMacroWithFakeFoundry(e, { dropSkills: ["Insight"] });
+  assert.ok(notes.some((n) => n.includes("Unknown skill, not trained: Insight")), notes.join(" | "));
+  const clean = await runMacroWithFakeFoundry(buildFoundryExport(jedi(1)));
+  assert.ok(clean.some((n) => n.startsWith("Imported") && !n.includes("problem")), clean.join(" | "));
+});
