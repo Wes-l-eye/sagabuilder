@@ -1,0 +1,5 @@
+# Keep LF line endings on every platform, so the generated test files compare equal on Windows too.
+* text=auto eol=lf
+*.png binary
+*.ico binary
+*.svg text eol=lf
