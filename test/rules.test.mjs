@@ -204,6 +204,19 @@ test("export matches the Foundry system checkout", { skip: !process.env.SWSE_SYS
   assert.ok(/async addItems\(criteria = \{\}\)/.test(systemSrc), "SWSEActor.addItems exists");
   assert.ok(fs.readFileSync(path.join(root, "module/actor/actor-sheet.mjs"), "utf8").includes("updateItemEffectAttribute(value, itemId, level, attributeKey"), "sheet HP setter exists");
   assert.ok(fs.readFileSync(path.join(root, "module/swse.mjs"), "utf8").includes("SWSEActor,"), "game.swse.SWSEActor exists");
+  // What the import macro relies on since the first Wes-PC test run.
+  assert.ok(template.Item.types.includes("droid system"), "droid system item type");
+  const packs = JSON.parse(fs.readFileSync(path.join(root, "system.json"), "utf8")).packs.map((p) => `swse.${p.name}`);
+  for (const p of ["swse.equipment", "swse.droid-systems", "swse.traits"]) assert.ok(packs.includes(p), `pack ${p}`);
+  assert.ok(/async equipItem\(item, equipType, options\)/.test(systemSrc), "SWSEActor.equipItem exists");
+  assert.ok(/get baseAttackBonus\(\)/.test(systemSrc), "actor.baseAttackBonus getter");
+  assert.ok(/if \(item\.pack\)/.test(fs.readFileSync(path.join(root, "module/compendium/compendium-util.mjs"), "utf8")), "addItems honours item.pack");
+  assert.ok(/entity\.addItemAttributes\(item\.changes\)/.test(systemSrc), "addItems applies item.changes");
+  const charSrc = fs.readFileSync(path.join(root, "module/actor/data/characterdata.mjs"), "utf8");
+  assert.ok(charSrc.includes("feat.system.activeCategory") && charSrc.includes("talent.system.activeCategory"), "activeCategory decides the slot");
+  assert.ok(charSrc.includes('"Ability Score Level Bonus"'), "ability increase pool");
+  const traitsSrc = fs.readFileSync(path.join(root, "module/actor/data/templates/traits.mjs"), "utf8");
+  assert.ok(/darkSide: new fields\.SchemaField/.test(traitsSrc) && /forcePoints: new fields\.NumberField/.test(traitsSrc), "darkSide and forcePoints fields");
 });
 
 // ── Old saves ─────────────────────────────────────────────────────────────────────────────────
@@ -235,5 +248,65 @@ test("Foundry import test characters are legal and their files are current", asy
     const saved = JSON.parse(fs.readFileSync(new URL(`${file}.json`, dir), "utf8"));
     assert.deepEqual(saved, JSON.parse(JSON.stringify(buildFoundryExport(ch))), `${file}.json is stale: run node scripts/make-import-fixtures.mjs`);
   }
-  assert.equal(fs.readFileSync(new URL("import-macro.js", dir), "utf8"), FOUNDRY_IMPORT_MACRO + "\n");
+  // Compare without line-ending differences (a Windows checkout may use CRLF).
+  assert.equal(fs.readFileSync(new URL("import-macro.js", dir), "utf8").replace(/\r\n/g, "\n"), FOUNDRY_IMPORT_MACRO + "\n");
+  for (const [file, ch] of Object.entries(FIXTURES)) {
+    const t = calculateTimeline(ch);
+    const known = classSkillsFor(ch, t);
+    assert.equal(ch.trainedSkills.length, calcSkillSlots(ch, t, ch.level), `${file}: every trained skill slot is used`);
+    for (const sk of ch.trainedSkills) assert.ok(SKILL_NAMES.includes(sk) && known.has(sk), `${file}: ${sk} is a class skill`);
+  }
+});
+
+test("export: picks carry the slot they used, increases and gear go in the system's way", () => {
+  const ch = make({ species: "Human", level: 4, abilityScores: { str: 12, dex: 14, con: 12, int: 13, wis: 10, cha: 12 },
+    trainedSkills: ["Deception", "Stealth", "Perception", "Mechanics", "Pilot", "Initiative", "Insight"],
+    weapons: [{ id: "Blaster Pistol", qty: 1 }], armor: [{ id: "Blast Helmet and Vest" }], gear: [{ id: "Medpac", qty: 2 }],
+    forcePointsUsed: 1, darkSideScore: 2,
+    levelPlan: { 1: { classId: "Scoundrel", talent: "Knack", generalFeat: "Precise Shot", humanBonusFeat: "Skill Focus (Stealth)" },
+      2: { classId: "Soldier", startingFeat: "Armor Proficiency (Light)", talent: "Armored Defense" },
+      3: { classId: "Soldier", bonusFeat: "Weapon Focus (Pistols)", generalFeat: "Toughness" },
+      4: { classId: "Soldier", asi1: "int", asi2: "dex", talent: "Indomitable" } } });
+  const e = buildFoundryExport(ch);
+  const feat = (n, p) => e.items.find((i) => i.type === "feat" && i.name === n && (!p || i.payloads?.payload === p));
+  assert.equal(feat("Point-Blank Shot").category, "Scoundrel Starting Feats");
+  assert.equal(feat("Weapon Proficiency", "Pistols").category, "Scoundrel Starting Feats");
+  assert.equal(feat("Armor Proficiency (Light)").category, "Soldier Starting Feats");
+  assert.equal(feat("Weapon Focus", "Pistols").category, "Soldier Bonus Feats");
+  assert.equal(feat("Precise Shot").category, "General Feats");
+  assert.equal(feat("Skill Focus", "Stealth").category, "General Feats");
+  assert.equal(feat("Toughness").category, "General Feats");
+  const talent = (n) => e.items.find((i) => i.type === "talent" && i.name === n);
+  assert.equal(talent("Knack").category, "Scoundrel Talent Trees");
+  assert.equal(talent("Armored Defense").category, "Soldier Talent Trees");
+  assert.equal(talent("Indomitable").category, "Soldier Talent Trees");
+  // Ability increases are not folded into the base scores.
+  assert.equal(e.actor.system.abilities.int.base, 13);
+  assert.deepEqual(e.abilityIncreases, [{ level: 4, abilities: ["intelligence", "dexterity"] }]);
+  assert.equal(e.items.find((i) => i.type === "weapon").equip, "equipped");
+  assert.equal(e.items.find((i) => i.type === "armor").equip, "equipped");
+  assert.deepEqual(e.items.find((i) => i.type === "equipment"), { name: "Medpac", type: "equipment", pack: "swse.equipment", quantity: 2, phase: 2 });
+  assert.equal(e.actor.system.darkSide.value, 2);
+  assert.deepEqual(e.current, { hp: null, forcePoints: 6 }); // 5 + floor(4/2) - 1 used
+  assert.ok(!e.actor.system.skills.Insight);
+  assert.ok(e.warnings.some((w) => w.includes("Insight")));
+  assert.equal(e.expected.trainedSkills, 6);
+});
+
+test("droids get a locomotion system, and speed follows it", () => {
+  const ch = make({ species: "4th-Degree Droid Model", level: 1, levelPlan: { 1: { classId: "Soldier" } } });
+  const t = calculateTimeline(ch);
+  assert.equal(deriveStats(ch, t[0]).speed, 6);
+  assert.deepEqual(buildFoundryExport(ch).items.find((i) => i.type === "droid system"),
+    { name: "Walking", type: "droid system", pack: "swse.droid-systems", equip: "installed", phase: 2 });
+  const wheeled = { ...ch, droidLocomotion: "Wheeled" };
+  assert.equal(deriveStats(wheeled, calculateTimeline(wheeled)[0]).speed, 8);
+  assert.equal(buildFoundryExport(wheeled).items.find((i) => i.type === "droid system").name, "Wheeled");
+  assert.ok(!buildFoundryExport(jedi(1)).items.some((i) => i.type === "droid system"));
+});
+
+test("saved characters lose trained skills that aren't Saga Edition skills", () => {
+  const { ch, notes } = migrateCharacter({ ...DEFAULT_CH, schema: 2, trainedSkills: ["Perception", "Insight"] });
+  assert.deepEqual(ch.trainedSkills, ["Perception"]);
+  assert.ok(notes.some((n) => n.includes("Insight")));
 });

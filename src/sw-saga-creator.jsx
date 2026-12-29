@@ -3,7 +3,7 @@ import {
   ALL_SKILLS, ABILITY_NAMES, SPECIES, SPECIES_BY_NAME, CLASSES, CLASSES_BY_NAME, TALENTS_BY_NAME, talentsFor,
   FEATS, featById, FORCE_POWERS, FORCE_POWERS_BY_NAME, FORCE_TECHNIQUES, FORCE_SECRETS, ARMOR, ARMOR_BY_NAME,
   WEAPONS, WEAPONS_BY_NAME, EQUIPMENT, EQUIPMENT_BY_NAME, DESTINIES, proficiencyFor, weaponFocusGroup,
-  armorProficiency, RULES_META, WEAPON_GROUPS,
+  armorProficiency, RULES_META, WEAPON_GROUPS, DROID_LOCOMOTION, droidSpeed,
 } from './rules/data.js';
 import {
   calculateTimeline, calcSkillSlots as calcSlotsFor, classSkillsFor, deriveStats, weaponLine,
@@ -598,7 +598,7 @@ export default function MasterSagaPlanner() {
             </div>
             <div style={{ fontSize:"0.65rem",color:"#475569",borderTop:"1px solid #1e293b",paddingTop:"6px",marginTop:"8px" }}>
               <div style={{ marginBottom:"4px" }}>
-                <span style={{ color:"#93c5fd",fontWeight:"bold" }}>{activeSpecies.size} · Speed {activeSpecies.speed} squares</span>
+                <span style={{ color:"#93c5fd",fontWeight:"bold" }}>{activeSpecies.size} · Speed {activeSpecies.droid ? droidSpeed(ch.droidLocomotion||"Walking", activeSpecies.size) : activeSpecies.speed} squares</span>
                 {activeSpecies.otherSpeeds?.length>0 && !activeSpecies.droid && <span> · {activeSpecies.otherSpeeds.join(", ")}</span>}
                 {activeSpecies.source && <span style={{ color:"#334155" }}> · {activeSpecies.source}</span>}
               </div>
@@ -610,7 +610,15 @@ export default function MasterSagaPlanner() {
               {[...activeSpecies.grantedFeats.map(f=>`Bonus feat: ${f}`), ...activeSpecies.conditionalFeats.map(f=>`Bonus feat if you qualify: ${f}`)].map(t=>(
                 <div key={t} style={{ color:"#fbbf24",marginBottom:"2px" }}>{t}</div>
               ))}
-              {activeSpecies.droid && <div style={{ color:"#f87171",marginTop:"3px" }}>Droids have no Constitution score and cannot use the Force. Droid systems, appendages and locomotion are set up on the Foundry sheet.</div>}
+              {activeSpecies.droid && <div style={{ marginTop:"4px" }}>
+                <label style={{ color:"#93c5fd",fontWeight:"bold" }}>Locomotion:{" "}
+                  <select value={ch.droidLocomotion||"Walking"} onChange={e=>setCh(p=>({...p,droidLocomotion:e.target.value}))}
+                    style={{ background:"#0f172a",color:"#93c5fd",border:"1px solid #334155",borderRadius:"5px",fontSize:"0.65rem",padding:"2px 4px" }}>
+                    {Object.keys(DROID_LOCOMOTION).map(k=><option key={k} value={k}>{k} ({droidSpeed(k, activeSpecies.size)} squares)</option>)}
+                  </select>
+                </label>
+                <div style={{ color:"#f87171",marginTop:"3px" }}>Droids have no Constitution score and cannot use the Force. Other droid systems and appendages are set up on the Foundry sheet.</div>
+              </div>}
             </div>
           </>)}
 

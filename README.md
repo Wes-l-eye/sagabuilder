@@ -53,6 +53,26 @@ so species traits, class level tables and starting feats come from the system it
 
 Characters are not imported with Foundry's "Import Data".
 
+After the items are in, the macro also:
+
+- marks which feat or talent slot each pick used (class starting feats, class bonus feats,
+  general feats, talent trees), so the sheet doesn't list them as still to pick;
+- adds each ability increase as the system's "Heroic Ability Score Level Bonus" with its two picks;
+- equips weapons and armor, and installs a droid's locomotion system (chosen on the Species tab);
+- sets each class level's hit points, then full current HP and the builder's Force Points;
+- warns about any item or skill the system doesn't know, and logs the builder's numbers next to
+  Foundry's in the console.
+
+Known differences that come from the system, not the export:
+
+- The system ignores a negative Con modifier for HP.
+- The system gives extra trained skills when Intelligence goes up later; this build follows the
+  ruling that it doesn't, so a character who raises Int may show "Remaining Trained Skills".
+- The droid species' "Droid Traits" item lists three "Optional Rules" traits that don't exist in the
+  system's compendium, so the console warns about them when a droid is added.
+
+`test/fixtures/foundry-import/` has five test characters and the steps for checking an import.
+
 ## Old saves
 
 Characters saved by the previous version (schema 1) are upgraded when loaded. Anything the old

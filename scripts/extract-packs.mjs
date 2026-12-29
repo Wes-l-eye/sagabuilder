@@ -16,7 +16,7 @@ if (!packsDir || !outDir) {
 }
 const { extractPack } = await import("@foundryvtt/foundryvtt-cli");
 export const PACKS = ["species", "classes", "feats", "talents", "force-powers", "force-secrets",
-  "force-techniques", "traits", "weapon", "armor", "equipment", "destinies"];
+  "force-techniques", "traits", "weapon", "armor", "equipment", "destinies", "droid-system"];
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "swse-packs-"));
 for (const p of PACKS) {

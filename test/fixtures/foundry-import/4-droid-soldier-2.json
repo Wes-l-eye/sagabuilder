@@ -1,6 +1,6 @@
 {
   "format": "saga-builder/foundry-swse",
-  "version": 2,
+  "version": 3,
   "rules": "Wes-l-eye/Foundry-VTT-StarWars-SagaEdition@v14-finish (3f280e1)",
   "size": "Medium",
   "actor": {
@@ -46,10 +46,13 @@
         },
         "Perception": {
           "trained": true
+        },
+        "Initiative": {
+          "trained": true
         }
       },
       "credits": 0,
-      "darkside": {
+      "darkSide": {
         "value": 0
       },
       "details": {
@@ -58,7 +61,7 @@
     },
     "flags": {
       "saga-builder": {
-        "version": 2,
+        "version": 3,
         "rules": "Wes-l-eye/Foundry-VTT-StarWars-SagaEdition@v14-finish (3f280e1)"
       }
     }
@@ -83,11 +86,13 @@
     {
       "name": "Armor Proficiency (Light)",
       "type": "feat",
+      "category": "Soldier Starting Feats",
       "phase": 2
     },
     {
       "name": "Armor Proficiency (Medium)",
       "type": "feat",
+      "category": "Soldier Starting Feats",
       "phase": 2
     },
     {
@@ -96,6 +101,7 @@
       "payloads": {
         "payload": "Pistols"
       },
+      "category": "Soldier Starting Feats",
       "phase": 2
     },
     {
@@ -104,6 +110,7 @@
       "payloads": {
         "payload": "Rifles"
       },
+      "category": "Soldier Starting Feats",
       "phase": 2
     },
     {
@@ -112,11 +119,13 @@
       "payloads": {
         "payload": "Simple Weapons"
       },
+      "category": "Soldier Starting Feats",
       "phase": 2
     },
     {
       "name": "Point-Blank Shot",
       "type": "feat",
+      "category": "General Feats",
       "phase": 2
     },
     {
@@ -125,16 +134,26 @@
       "payloads": {
         "payload": "Rifles"
       },
+      "category": "Soldier Bonus Feats",
       "phase": 2
     },
     {
       "name": "Armored Defense",
       "type": "talent",
+      "category": "Soldier Talent Trees",
       "phase": 2
     },
     {
       "name": "Blaster Rifle",
       "type": "weapon",
+      "equip": "equipped",
+      "phase": 2
+    },
+    {
+      "name": "Walking",
+      "type": "droid system",
+      "pack": "swse.droid-systems",
+      "equip": "installed",
       "phase": 2
     }
   ],
@@ -145,10 +164,21 @@
       "value": 6
     }
   ],
+  "abilityIncreases": [],
+  "current": {
+    "hp": null,
+    "forcePoints": 6
+  },
   "expected": {
     "level": 2,
     "hp": 36,
-    "bab": 2
+    "bab": 2,
+    "speed": 6,
+    "fortitude": 16,
+    "reflex": 16,
+    "will": 12,
+    "damageThreshold": 16,
+    "trainedSkills": 3
   },
   "warnings": []
 }

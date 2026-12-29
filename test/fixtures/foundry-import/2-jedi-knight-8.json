@@ -1,6 +1,6 @@
 {
   "format": "saga-builder/foundry-swse",
-  "version": 2,
+  "version": 3,
   "rules": "Wes-l-eye/Foundry-VTT-StarWars-SagaEdition@v14-finish (3f280e1)",
   "size": "Medium",
   "actor": {
@@ -14,7 +14,7 @@
           "customBonus": 0
         },
         "dex": {
-          "base": 16,
+          "base": 14,
           "customBonus": 0
         },
         "con": {
@@ -26,11 +26,11 @@
           "customBonus": 0
         },
         "wis": {
-          "base": 13,
+          "base": 12,
           "customBonus": 0
         },
         "cha": {
-          "base": 15,
+          "base": 14,
           "customBonus": 0
         }
       },
@@ -52,7 +52,7 @@
         }
       },
       "credits": 0,
-      "darkside": {
+      "darkSide": {
         "value": 0
       },
       "details": {
@@ -61,7 +61,7 @@
     },
     "flags": {
       "saga-builder": {
-        "version": 2,
+        "version": 3,
         "rules": "Wes-l-eye/Foundry-VTT-StarWars-SagaEdition@v14-finish (3f280e1)"
       }
     }
@@ -119,6 +119,7 @@
     {
       "name": "Force Sensitivity",
       "type": "feat",
+      "category": "Jedi Starting Feats",
       "phase": 2
     },
     {
@@ -127,6 +128,7 @@
       "payloads": {
         "payload": "Lightsabers"
       },
+      "category": "Jedi Starting Feats",
       "phase": 2
     },
     {
@@ -135,6 +137,7 @@
       "payloads": {
         "payload": "Simple Weapons"
       },
+      "category": "Jedi Starting Feats",
       "phase": 2
     },
     {
@@ -143,41 +146,49 @@
       "payloads": {
         "payload": "Lightsabers"
       },
+      "category": "General Feats",
       "phase": 2
     },
     {
       "name": "Force Training",
       "type": "feat",
+      "category": "General Feats",
       "phase": 2
     },
     {
       "name": "Weapon Finesse",
       "type": "feat",
+      "category": "General Feats",
       "phase": 2
     },
     {
       "name": "Dodge",
       "type": "feat",
+      "category": "General Feats",
       "phase": 2
     },
     {
       "name": "Block",
       "type": "talent",
+      "category": "Jedi Talent Trees",
       "phase": 2
     },
     {
       "name": "Deflect",
       "type": "talent",
+      "category": "Jedi Talent Trees",
       "phase": 2
     },
     {
       "name": "Elusive Target",
       "type": "talent",
+      "category": "Jedi Talent Trees",
       "phase": 2
     },
     {
       "name": "Redirect Shot",
       "type": "talent",
+      "category": "Jedi Talent Trees",
       "phase": 2
     },
     {
@@ -188,6 +199,7 @@
     {
       "name": "Lightsaber",
       "type": "weapon",
+      "equip": "equipped",
       "phase": 2
     }
   ],
@@ -228,10 +240,36 @@
       "value": 6
     }
   ],
+  "abilityIncreases": [
+    {
+      "level": 4,
+      "abilities": [
+        "dexterity",
+        "wisdom"
+      ]
+    },
+    {
+      "level": 8,
+      "abilities": [
+        "dexterity",
+        "charisma"
+      ]
+    }
+  ],
+  "current": {
+    "hp": null,
+    "forcePoints": 10
+  },
   "expected": {
     "level": 8,
     "hp": 80,
-    "bab": 8
+    "bab": 8,
+    "speed": 6,
+    "fortitude": 21,
+    "reflex": 23,
+    "will": 21,
+    "damageThreshold": 21,
+    "trainedSkills": 3
   },
   "warnings": []
 }

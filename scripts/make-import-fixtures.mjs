@@ -36,7 +36,7 @@ export const FIXTURES = {
   "3-bothan-noble-negative-con": make({
     name: "Test 3 Bothan Noble 3 (Con 4)", species: "Bothan", level: 3,
     abilityScores: { str: 10, dex: 12, con: 6, int: 14, wis: 12, cha: 16 },
-    trainedSkills: ["Persuasion", "Deception", "Gather Information", "Knowledge (Galactic Lore)", "Perception", "Insight"],
+    trainedSkills: ["Persuasion", "Deception", "Gather Information", "Knowledge (Galactic Lore)", "Perception", "Knowledge (Bureaucracy)", "Use Computer", "Initiative"],
     weapons: [{ id: "Blaster Pistol", qty: 1 }],
     levelPlan: plan(
       { classId: "Noble", talent: "Inspire Confidence", generalFeat: "Skill Focus (Persuasion)" },
@@ -47,7 +47,7 @@ export const FIXTURES = {
   "4-droid-soldier-2": make({
     name: "Test 4 Droid Soldier 2", species: "4th-Degree Droid Model", level: 2,
     abilityScores: { str: 14, dex: 14, con: 10, int: 12, wis: 10, cha: 8 },
-    trainedSkills: ["Mechanics", "Perception"],
+    trainedSkills: ["Mechanics", "Perception", "Initiative"],
     weapons: [{ id: "Blaster Rifle", qty: 1 }],
     levelPlan: plan({ classId: "Soldier", talent: "Armored Defense", generalFeat: "Point-Blank Shot" }, { classId: "Soldier", bonusFeat: "Weapon Focus (Rifles)" }),
   }),

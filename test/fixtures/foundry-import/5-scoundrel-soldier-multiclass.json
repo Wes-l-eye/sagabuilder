@@ -1,6 +1,6 @@
 {
   "format": "saga-builder/foundry-swse",
-  "version": 2,
+  "version": 3,
   "rules": "Wes-l-eye/Foundry-VTT-StarWars-SagaEdition@v14-finish (3f280e1)",
   "size": "Medium",
   "actor": {
@@ -14,7 +14,7 @@
           "customBonus": 0
         },
         "dex": {
-          "base": 15,
+          "base": 14,
           "customBonus": 0
         },
         "con": {
@@ -22,7 +22,7 @@
           "customBonus": 0
         },
         "int": {
-          "base": 14,
+          "base": 13,
           "customBonus": 0
         },
         "wis": {
@@ -61,7 +61,7 @@
         }
       },
       "credits": 0,
-      "darkside": {
+      "darkSide": {
         "value": 0
       },
       "details": {
@@ -70,7 +70,7 @@
     },
     "flags": {
       "saga-builder": {
-        "version": 2,
+        "version": 3,
         "rules": "Wes-l-eye/Foundry-VTT-StarWars-SagaEdition@v14-finish (3f280e1)"
       }
     }
@@ -108,6 +108,7 @@
     {
       "name": "Point-Blank Shot",
       "type": "feat",
+      "category": "Scoundrel Starting Feats",
       "phase": 2
     },
     {
@@ -116,6 +117,7 @@
       "payloads": {
         "payload": "Pistols"
       },
+      "category": "Scoundrel Starting Feats",
       "phase": 2
     },
     {
@@ -124,11 +126,13 @@
       "payloads": {
         "payload": "Simple Weapons"
       },
+      "category": "Scoundrel Starting Feats",
       "phase": 2
     },
     {
       "name": "Precise Shot",
       "type": "feat",
+      "category": "General Feats",
       "phase": 2
     },
     {
@@ -137,11 +141,13 @@
       "payloads": {
         "payload": "Stealth"
       },
+      "category": "General Feats",
       "phase": 2
     },
     {
       "name": "Armor Proficiency (Light)",
       "type": "feat",
+      "category": "Soldier Starting Feats",
       "phase": 2
     },
     {
@@ -150,36 +156,43 @@
       "payloads": {
         "payload": "Pistols"
       },
+      "category": "Soldier Bonus Feats",
       "phase": 2
     },
     {
       "name": "Toughness",
       "type": "feat",
+      "category": "General Feats",
       "phase": 2
     },
     {
       "name": "Knack",
       "type": "talent",
+      "category": "Scoundrel Talent Trees",
       "phase": 2
     },
     {
       "name": "Armored Defense",
       "type": "talent",
+      "category": "Soldier Talent Trees",
       "phase": 2
     },
     {
       "name": "Indomitable",
       "type": "talent",
+      "category": "Soldier Talent Trees",
       "phase": 2
     },
     {
       "name": "Blaster Pistol",
       "type": "weapon",
+      "equip": "equipped",
       "phase": 2
     },
     {
       "name": "Blast Helmet and Vest",
       "type": "armor",
+      "equip": "equipped",
       "phase": 2
     }
   ],
@@ -200,10 +213,29 @@
       "value": 6
     }
   ],
+  "abilityIncreases": [
+    {
+      "level": 4,
+      "abilities": [
+        "intelligence",
+        "dexterity"
+      ]
+    }
+  ],
+  "current": {
+    "hp": null,
+    "forcePoints": 7
+  },
   "expected": {
     "level": 4,
     "hp": 44,
-    "bab": 3
+    "bab": 3,
+    "speed": 6,
+    "fortitude": 17,
+    "reflex": 18,
+    "will": 15,
+    "damageThreshold": 17,
+    "trainedSkills": 6
   },
   "warnings": []
 }

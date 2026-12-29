@@ -2,7 +2,7 @@
 // Pure functions: everything is computed from the saved character object `ch`.
 import {
   ABILITIES, ALL_SKILLS, CLASSES_BY_NAME, SIZE_TABLE, SPECIES, SPECIES_BY_NAME, TALENTS_BY_NAME,
-  featById, FORCE_SECRETS, FORCE_TECHNIQUES, ARMOR_BY_NAME, armorProficiency,
+  featById, FORCE_SECRETS, FORCE_TECHNIQUES, ARMOR_BY_NAME, armorProficiency, droidSpeed, SKILL_NAMES,
 } from "./data.js";
 import { checkFeat, checkPrereq } from "./prereq.js";
 
@@ -32,6 +32,11 @@ export const CONDITION_TRACK = [
   { label: "−10 steps", penalty: -10 },
   { label: "Helpless", penalty: -10 },
 ];
+
+// Trained skills on the character that are not Saga Edition skills (e.g. typed by hand in an old save).
+export function unknownSkills(ch) {
+  return (ch.trainedSkills || []).filter((s) => !SKILL_NAMES.includes(s));
+}
 
 export function speciesOf(ch) {
   return SPECIES_BY_NAME.get(ch.species) || SPECIES_BY_NAME.get("Human") || SPECIES[0];
@@ -329,7 +334,10 @@ export function deriveStats(ch, snap) {
     grapple: snap.bab + Math.max(m.str, m.dex) + size.grapple + ct,
     initiative: skills.find((s) => s.name === "Initiative").total,
     perception: skills.find((s) => s.name === "Perception").total,
-    speed: armor && /Medium|Heavy/.test(armor.type) && sp.speed >= 6 ? sp.speed - 2 : sp.speed,
+    speed: (() => {
+      const base = sp.droid ? droidSpeed(ch.droidLocomotion || "Walking", sp.size) : sp.speed;
+      return armor && /Medium|Heavy/.test(armor.type) && base >= 6 ? base - 2 : base;
+    })(),
     secondWind: Math.max(Math.floor(snap.totalHP / 4), sp.droid ? 0 : (snap.snapshotScores.con || 0)),
     skills, armor, armorProficient: proficient, armorCheckPenalty: acp, conditionPenalty: ct, size: sp.size,
   };

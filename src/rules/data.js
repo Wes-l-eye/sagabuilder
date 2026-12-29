@@ -52,6 +52,23 @@ export const SIZE_TABLE = {
   Colossal: { ref: -10, stealth: -20, grapple: 20, dt: 50 },
 };
 
+// Droid locomotion (Core Rulebook ch. 12, "Locomotion"), matching the speed traits the SWSE system's
+// droid species grant once that locomotion system is installed. Speeds by size group.
+const SMALLER = ["Fine", "Diminutive", "Tiny", "Small"];
+const LARGER = ["Large", "Huge", "Gargantuan", "Colossal"];
+export const DROID_LOCOMOTION = {
+  Walking: { small: 4, medium: 6, large: 8 },
+  Wheeled: { small: 6, medium: 8, large: 10 },
+  Tracked: { small: 4, medium: 6, large: 8 },
+  Hovering: { small: 6, medium: 6, large: 6 },
+  Flying: { small: 9, medium: 12, large: 12 },
+  Stationary: { small: 0, medium: 0, large: 0 },
+};
+export function droidSpeed(locomotion, size) {
+  const row = DROID_LOCOMOTION[locomotion] || DROID_LOCOMOTION.Walking;
+  return SMALLER.includes(size) ? row.small : LARGER.includes(size) ? row.large : row.medium;
+}
+
 // ── Species ───────────────────────────────────────────────────────────────────────────────────
 export const SPECIES = RULES.species;
 export const SPECIES_BY_NAME = new Map(SPECIES.map((s) => [s.name, s]));
