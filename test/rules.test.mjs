@@ -213,7 +213,12 @@ test("export matches the Foundry system checkout", { skip: !process.env.SWSE_SYS
   assert.ok(/if \(item\.pack\)/.test(fs.readFileSync(path.join(root, "module/compendium/compendium-util.mjs"), "utf8")), "addItems honours item.pack");
   assert.ok(/entity\.addItemAttributes\(item\.changes\)/.test(systemSrc), "addItems applies item.changes");
   const charSrc = fs.readFileSync(path.join(root, "module/actor/data/characterdata.mjs"), "utf8");
-  assert.ok(charSrc.includes("feat.system.activeCategory") && charSrc.includes("talent.system.activeCategory"), "activeCategory decides the slot");
+  assert.ok(charSrc.includes("talent.system.activeCategory"), "activeCategory decides a talent's slot");
+  // Since the feat-slot fix (system PR #2) a feat's slot is decided in available-items.mjs;
+  // before it, in characterdata.mjs.
+  const slotSrc = fs.existsSync(path.join(root, "module/actor/available-items.mjs"))
+    ? fs.readFileSync(path.join(root, "module/actor/available-items.mjs"), "utf8") : charSrc;
+  assert.ok(/feat\.system\.activeCategory/.test(slotSrc), "activeCategory decides a feat's slot");
   assert.ok(charSrc.includes('"Ability Score Level Bonus"'), "ability increase pool");
   const traitsSrc = fs.readFileSync(path.join(root, "module/actor/data/templates/traits.mjs"), "utf8");
   assert.ok(/darkSide: new fields\.SchemaField/.test(traitsSrc) && /forcePoints: new fields\.NumberField/.test(traitsSrc), "darkSide and forcePoints fields");
@@ -255,6 +260,22 @@ test("Foundry import test characters are legal and their files are current", asy
     const known = classSkillsFor(ch, t);
     assert.equal(ch.trainedSkills.length, calcSkillSlots(ch, t, ch.level), `${file}: every trained skill slot is used`);
     for (const sk of ch.trainedSkills) assert.ok(SKILL_NAMES.includes(sk) && known.has(sk), `${file}: ${sk} is a class skill`);
+  }
+  // Every pick the levels offer is used, so the Foundry sheet shows nothing left to pick.
+  for (const [file, ch] of Object.entries(FIXTURES)) {
+    const t = calculateTimeline(ch);
+    for (const snap of t) {
+      const p = ch.levelPlan[snap.level];
+      const at = `${file} level ${snap.level}`;
+      if (snap.slots.talentProviders.length) assert.ok(p.talent, `${at}: talent`);
+      if (snap.slots.classFeat) assert.ok(p.bonusFeat, `${at}: ${snap.slots.classFeat} bonus feat`);
+      if (snap.slots.general) assert.ok(p.generalFeat, `${at}: general feat`);
+      if (snap.slots.species) assert.ok(p.humanBonusFeat, `${at}: species bonus feat`);
+      if (snap.slots.asi) assert.ok(p.asi1 && p.asi2, `${at}: ability increases`);
+      if (snap.slots.technique) assert.ok(p.forceTechnique, `${at}: Force technique`);
+      if (snap.slots.secret) assert.ok(p.forceSecret, `${at}: Force secret`);
+    }
+    assert.equal((ch.forcePowers || []).length, last(t).forcePowerSlots, `${file}: Force powers`);
   }
 });
 

@@ -156,14 +156,35 @@
       "phase": 2
     },
     {
+      "name": "Dodge",
+      "type": "feat",
+      "category": "Jedi Bonus Feats",
+      "phase": 2
+    },
+    {
       "name": "Weapon Finesse",
       "type": "feat",
       "category": "General Feats",
       "phase": 2
     },
     {
-      "name": "Dodge",
+      "name": "Mobility",
       "type": "feat",
+      "category": "Jedi Bonus Feats",
+      "phase": 2
+    },
+    {
+      "name": "Quick Draw",
+      "type": "feat",
+      "category": "Jedi Bonus Feats",
+      "phase": 2
+    },
+    {
+      "name": "Skill Focus",
+      "type": "feat",
+      "payloads": {
+        "payload": "Use the Force"
+      },
       "category": "General Feats",
       "phase": 2
     },
@@ -192,7 +213,18 @@
       "phase": 2
     },
     {
+      "name": "Force Warning",
+      "type": "talent",
+      "category": "Jedi Knight Talent Trees",
+      "phase": 2
+    },
+    {
       "name": "Move Object",
+      "type": "forcePower",
+      "phase": 2
+    },
+    {
+      "name": "Battle Strike",
       "type": "forcePower",
       "phase": 2
     },

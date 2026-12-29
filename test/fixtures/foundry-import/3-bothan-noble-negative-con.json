@@ -143,6 +143,12 @@
       "phase": 2
     },
     {
+      "name": "Cut the Red Tape",
+      "type": "feat",
+      "category": "Noble Bonus Feats",
+      "phase": 2
+    },
+    {
       "name": "Point-Blank Shot",
       "type": "feat",
       "category": "General Feats",

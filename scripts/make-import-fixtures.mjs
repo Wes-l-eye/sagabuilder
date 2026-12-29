@@ -20,17 +20,17 @@ export const FIXTURES = {
   "2-jedi-knight-8": make({
     name: "Test 2 Jedi Knight 8", species: "Human", level: 8,
     abilityScores: { str: 12, dex: 14, con: 12, int: 10, wis: 12, cha: 14 },
-    trainedSkills: ["Use the Force", "Acrobatics", "Perception"], forcePowers: ["Move Object"],
+    trainedSkills: ["Use the Force", "Acrobatics", "Perception"], forcePowers: ["Move Object", "Battle Strike"],
     weapons: [{ id: "Lightsaber", qty: 1 }],
     levelPlan: plan(
       { classId: "Jedi", talent: "Block", generalFeat: "Weapon Focus (Lightsabers)", humanBonusFeat: "Force Training" },
-      { classId: "Jedi" },
+      { classId: "Jedi", bonusFeat: "Dodge" },
       { classId: "Jedi", talent: "Deflect", generalFeat: "Weapon Finesse" },
-      { classId: "Jedi", asi1: "dex", asi2: "wis" },
+      { classId: "Jedi", bonusFeat: "Mobility", asi1: "dex", asi2: "wis" },
       { classId: "Jedi", talent: "Elusive Target" },
-      { classId: "Jedi", generalFeat: "Dodge" },
+      { classId: "Jedi", bonusFeat: "Quick Draw", generalFeat: "Skill Focus (Use the Force)" },
       { classId: "Jedi", talent: "Redirect Shot" },
-      { classId: "Jedi Knight", asi1: "dex", asi2: "cha" },
+      { classId: "Jedi Knight", talent: "Force Warning", asi1: "dex", asi2: "cha" },
     ),
   }),
   "3-bothan-noble-negative-con": make({
@@ -40,7 +40,7 @@ export const FIXTURES = {
     weapons: [{ id: "Blaster Pistol", qty: 1 }],
     levelPlan: plan(
       { classId: "Noble", talent: "Inspire Confidence", generalFeat: "Skill Focus (Persuasion)" },
-      { classId: "Noble" },
+      { classId: "Noble", bonusFeat: "Cut the Red Tape" },
       { classId: "Noble", talent: "Bolster Ally", generalFeat: "Point-Blank Shot" },
     ),
   }),
