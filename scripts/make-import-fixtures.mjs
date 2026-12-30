@@ -2,6 +2,7 @@
 // test/fixtures/foundry-import/. Run with `node scripts/make-import-fixtures.mjs`.
 import fs from "node:fs";
 import path from "node:path";
+import { pathToFileURL } from "node:url";
 import { calculateTimeline } from "../src/rules/engine.js";
 import { buildFoundryExport, FOUNDRY_IMPORT_MACRO } from "../src/rules/foundry-export.js";
 import { DEFAULT_CH } from "../src/rules/legacy.js";
@@ -65,7 +66,7 @@ export const FIXTURES = {
   }),
 };
 
-const isMain = process.argv[1] && path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname);
+const isMain = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
 if (isMain) {
   const dir = path.resolve("test/fixtures/foundry-import");
   fs.mkdirSync(dir, { recursive: true });
