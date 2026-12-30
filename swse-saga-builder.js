@@ -54556,7 +54556,7 @@ function M(e) {
 			abilities: o,
 			skills: s,
 			credits: Math.max(0, Math.round(e.credits || 0)),
-			darkSide: { value: Math.max(0, e.darkSideScore || 0) },
+			darkside: { value: Math.max(0, e.darkSideScore || 0) },
 			details: { biography: `Built in Saga Builder — level ${e.level} ${r.name}.` }
 		},
 		flags: { "saga-builder": {
@@ -59998,7 +59998,7 @@ function kt(e) {
 	}));
 	r.weapons = o("weapon", De), r.armor = o("armor", Ee), r.gear = o("equipment", ke);
 	let s = n("destiny")[0]?.name;
-	return Ae.some((e) => e.name === s) && (r.destiny = s), r.credits = Number(t.credits) || 0, r.darkSideScore = Number(t.darkSide?.value) || 0, {
+	return Ae.some((e) => e.name === s) && (r.destiny = s), r.credits = Number(t.credits) || 0, r.darkSideScore = Number(t.darkside?.value) || 0, {
 		ch: r,
 		notes: a.length ? ["This plan was started from the character sheet. The sheet doesn't record the level each feat and talent was taken at, so pick those again. The sheet itself is not changed."] : []
 	};
