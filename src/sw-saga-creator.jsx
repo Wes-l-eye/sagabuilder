@@ -66,7 +66,13 @@ const loadCharacter = (raw) => {
 //  4. INTEGRATED APPLICATION RUNTIME ENGINE VIEW
 // =============================================================================
 
-export default function MasterSagaPlanner() {
+// `host` is set when the builder runs inside something else (the Foundry module in foundry-module/):
+//   storage         stands in for localStorage, holding the one character being planned
+//   notes           messages to show above the plan at first
+//   onChange(ch)    called after every change
+//   create          { label, hint, run(ch) } replaces the copy-and-paste Foundry export
+export default function MasterSagaPlanner({ host = null } = {}) {
+  const localStorage = host?.storage ?? window.localStorage;
   const fmtMod = (v) => (v >= 0 ? `+${v}` : `${v}`);
 
   // Persistent roster — active character ID is pinned in localStorage
@@ -78,7 +84,7 @@ export default function MasterSagaPlanner() {
 
   const [initialLoad] = useState(() => loadCharacter(localStorage.getItem(`swse_char_${localStorage.getItem("swse_activeCharId") || ""}`)));
   const [ch, setCh] = useState(initialLoad.ch);
-  const [migrationNotes, setMigrationNotes] = useState(initialLoad.notes);
+  const [migrationNotes, setMigrationNotes] = useState([...(host?.notes ?? []), ...initialLoad.notes]);
 
   const [charList, setCharList] = useState(() => {
     const id = localStorage.getItem("swse_activeCharId") || "";
@@ -112,6 +118,7 @@ export default function MasterSagaPlanner() {
   const [showGearBrowser, setShowGearBrowser] = useState(false);
   const [equipSort, setEquipSort] = useState("default"); // "default" | "name" | "price_asc" | "price_desc"
   const [activeTab, setActiveTab] = useState("planner");
+  const [hostBusy, setHostBusy] = useState(false);
   const [importString, setImportString] = useState("");
   const [statusMessage, setStatusMessage] = useState({ text: "", isError: false });
 
@@ -126,6 +133,7 @@ export default function MasterSagaPlanner() {
         return updated;
       });
     } catch {}
+    host?.onChange?.(ch);
   }, [ch, activeCharId]);
 
   const createCharacter = () => {
@@ -467,7 +475,7 @@ export default function MasterSagaPlanner() {
   const TABS = [
     { id: "planner",   label: "📋 Level Plan" },
     { id: "character", label: "📊 Sheet"      },
-    { id: "sync",      label: "💾 Sync"       },
+    { id: "sync",      label: host ? "💾 Save & Create" : "💾 Sync" },
   ];
 
   const AB_NAMES = { str:"Strength", dex:"Dexterity", con:"Constitution", int:"Intelligence", wis:"Wisdom", cha:"Charisma" };
@@ -488,7 +496,7 @@ export default function MasterSagaPlanner() {
   );
 
   return (
-    <div style={{ background: "#030712", color: "#f8fafc", minHeight: "100vh", fontFamily: "sans-serif" }}>
+    <div style={{ background: "#030712", color: "#f8fafc", minHeight: host ? "100%" : "100vh", fontFamily: "sans-serif" }}>
 
       {/* ── HEADER ── */}
       <div style={{ background: "#080d1a", borderBottom: "2px solid #1e293b", padding: "10px 14px 0" }}>
@@ -511,7 +519,7 @@ export default function MasterSagaPlanner() {
           </div>
         </div>
         {/* Character roster strip */}
-        <div style={{ display:"flex",gap:"4px",marginBottom:"8px",overflowX:"auto",paddingBottom:"2px" }}>
+        {!host&&<div style={{ display:"flex",gap:"4px",marginBottom:"8px",overflowX:"auto",paddingBottom:"2px" }}>
           <button onClick={createCharacter}
             style={{ flexShrink:0,padding:"3px 10px",background:"#0c2340",color:"#38bdf8",border:"1px solid #1d4ed8",borderRadius:"5px",cursor:"pointer",fontSize:"0.65rem",fontWeight:"bold",whiteSpace:"nowrap" }}>
             + New
@@ -531,7 +539,7 @@ export default function MasterSagaPlanner() {
               )}
             </div>
           ))}
-        </div>
+        </div>}
 
         <div style={{ display: "flex", gap: "3px" }}>
           {TABS.map(t => (
@@ -551,7 +559,7 @@ export default function MasterSagaPlanner() {
         {migrationNotes.length>0&&(
           <div style={{ background:"rgba(251,191,36,0.06)",border:"1px solid #92400e",borderRadius:"8px",padding:"10px 12px",marginBottom:"12px" }}>
             <div style={{ display:"flex",justifyContent:"space-between",alignItems:"center",gap:"8px" }}>
-              <span style={{ fontSize:"0.72rem",color:"#fbbf24",fontWeight:"bold" }}>Updated to the Saga Edition rules</span>
+              <span style={{ fontSize:"0.72rem",color:"#fbbf24",fontWeight:"bold" }}>{host?"Please check":"Updated to the Saga Edition rules"}</span>
               <button onClick={()=>setMigrationNotes([])} style={{ background:"none",border:"none",color:"#92400e",cursor:"pointer",fontSize:"0.9rem" }}>✕</button>
             </div>
             <ul style={{ margin:"6px 0 0 16px",padding:0,fontSize:"0.64rem",color:"#d6d3d1",lineHeight:1.5 }}>
@@ -1971,7 +1979,20 @@ export default function MasterSagaPlanner() {
               </div>
             </div>
             {/* Foundry VTT Export */}
-            <div style={{ marginTop:"10px",background:"#020712",border:"1px solid #292524",padding:"12px",borderRadius:"6px" }}>
+            {host?.create&&(
+              <div style={{ marginTop:"10px",background:"#020712",border:"1px solid #7c2d12",padding:"12px",borderRadius:"6px" }}>
+                <div style={{ fontSize:"0.68rem",color:"#f97316",fontWeight:"bold",marginBottom:"6px" }}>CREATE IN FOUNDRY</div>
+                <div style={{ fontSize:"0.66rem",color:"#a8a29e",marginBottom:"8px",lineHeight:"1.6" }}>{host.create.hint}</div>
+                {timelineSnapshots.some(s=>!s.isChoiceValid)&&(
+                  <div style={{ fontSize:"0.66rem",color:"#f87171",marginBottom:"8px" }}>⚠️ Some levels have a rules problem (see the Level Plan). You can still create the character, but its sheet will show the same problem.</div>
+                )}
+                <button disabled={hostBusy} onClick={async()=>{setHostBusy(true);try{showStatus(await host.create.run(ch));}catch(e){showStatus(e.message,true);}finally{setHostBusy(false);}}}
+                  style={{ width:"100%",background:"#431407",color:"#f97316",border:"1px solid #7c2d12",padding:"8px",borderRadius:"5px",fontWeight:"bold",cursor:hostBusy?"wait":"pointer",fontSize:"0.78rem" }}>
+                  {hostBusy?"Creating…":host.create.label}
+                </button>
+              </div>
+            )}
+            {!host&&<div style={{ marginTop:"10px",background:"#020712",border:"1px solid #292524",padding:"12px",borderRadius:"6px" }}>
               <div style={{ display:"flex",alignItems:"center",gap:"8px",marginBottom:"6px",flexWrap:"wrap" }}>
                 <span style={{ fontSize:"0.68rem",color:"#f97316",fontWeight:"bold" }}>⚔️ FOUNDRY VTT EXPORT</span>
                 <span style={{ fontSize:"0.58rem",color:"#57534e",background:"#1c1917",border:"1px solid #292524",borderRadius:"8px",padding:"1px 6px" }}>Star Wars Saga Edition system, Foundry v14</span>
@@ -2016,7 +2037,7 @@ export default function MasterSagaPlanner() {
                 <pre style={{ marginTop:"6px",maxHeight:"200px",overflow:"auto",background:"#0c0a09",color:"#a8a29e",fontSize:"0.58rem",padding:"8px",borderRadius:"4px",whiteSpace:"pre-wrap" }}>{FOUNDRY_IMPORT_MACRO}</pre>
               </details>
               <div style={{ fontSize:"0.55rem",color:"#44403c",marginTop:"8px" }}>Rules data: {RULES_META.systemRef}, generated {RULES_META.generatedAt}.</div>
-            </div>
+            </div>}
             {statusMessage.text&&(
               <div style={{ marginTop:"10px",padding:"8px",borderRadius:"5px",textAlign:"center",fontSize:"0.72rem",
                 background:statusMessage.isError?"rgba(220,38,38,0.1)":"rgba(16,185,129,0.1)",
