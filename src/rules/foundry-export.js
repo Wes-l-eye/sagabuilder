@@ -130,7 +130,7 @@ export function buildFoundryExport(ch) {
       abilities,
       skills,
       credits: Math.max(0, Math.round(ch.credits || 0)),
-      darkSide: { value: Math.max(0, ch.darkSideScore || 0) },
+      darkside: { value: Math.max(0, ch.darkSideScore || 0) }, // the sheet reads "darkside"; "darkSide" is an unused field
       details: { biography: `Built in Saga Builder — level ${ch.level} ${sp.name}.` },
     },
     flags: { "saga-builder": { version: EXPORT_VERSION, rules: RULES_META.systemRef } },

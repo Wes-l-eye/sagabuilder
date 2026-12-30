@@ -221,7 +221,10 @@ test("export matches the Foundry system checkout", { skip: !process.env.SWSE_SYS
   assert.ok(/feat\.system\.activeCategory/.test(slotSrc), "activeCategory decides a feat's slot");
   assert.ok(charSrc.includes('"Ability Score Level Bonus"'), "ability increase pool");
   const traitsSrc = fs.readFileSync(path.join(root, "module/actor/data/templates/traits.mjs"), "utf8");
-  assert.ok(/darkSide: new fields\.SchemaField/.test(traitsSrc) && /forcePoints: new fields\.NumberField/.test(traitsSrc), "darkSide and forcePoints fields");
+  assert.ok(/forcePoints: new fields\.NumberField/.test(traitsSrc), "forcePoints field");
+  // The system also declares an unused "darkSide" field, so check the one the sheet shows.
+  const darkSideSheet = fs.readFileSync(path.join(process.env.SWSE_SYSTEM, "templates/actor/parts/actor-darkside.hbs"), "utf8");
+  assert.ok(darkSideSheet.includes('name="system.darkside.value"'), "the sheet shows system.darkside.value");
 });
 
 // ── Old saves ─────────────────────────────────────────────────────────────────────────────────
@@ -307,7 +310,7 @@ test("export: picks carry the slot they used, increases and gear go in the syste
   assert.equal(e.items.find((i) => i.type === "weapon").equip, "equipped");
   assert.equal(e.items.find((i) => i.type === "armor").equip, "equipped");
   assert.deepEqual(e.items.find((i) => i.type === "equipment"), { name: "Medpac", type: "equipment", pack: "swse.equipment", quantity: 2, phase: 2 });
-  assert.equal(e.actor.system.darkSide.value, 2);
+  assert.equal(e.actor.system.darkside.value, 2);
   assert.deepEqual(e.current, { hp: null, forcePoints: 6 }); // 5 + floor(4/2) - 1 used
   assert.ok(!e.actor.system.skills.Insight);
   assert.ok(e.warnings.some((w) => w.includes("Insight")));
@@ -366,4 +369,10 @@ test("import macro names a trained skill Foundry doesn't know", async () => {
   assert.ok(notes.some((n) => n.includes("Unknown skill, not trained: Insight")), notes.join(" | "));
   const clean = await runMacroWithFakeFoundry(buildFoundryExport(jedi(1)));
   assert.ok(clean.some((n) => n.startsWith("Imported") && !n.includes("problem")), clean.join(" | "));
+});
+
+test("export: the Dark Side Score goes in the field the sheet shows", () => {
+  const { system } = buildFoundryExport({ ...DEFAULT_CH, darkSideScore: 3 }).actor;
+  assert.deepEqual(system.darkside, { value: 3 });
+  assert.equal("darkSide" in system, false);
 });
