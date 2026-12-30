@@ -35,7 +35,7 @@ export function planFromActor(actor) {
   const destiny = items("destiny")[0]?.name;
   if (DESTINIES.some((d) => d.name === destiny)) ch.destiny = destiny;
   ch.credits = Number(sys.credits) || 0;
-  ch.darkSideScore = Number(sys.darkSide?.value) || 0;
+  ch.darkSideScore = Number(sys.darkside?.value) || 0;
 
   const notes = levels.length
     ? ["This plan was started from the character sheet. The sheet doesn't record the level each feat and talent was taken at, so pick those again. The sheet itself is not changed."]
