@@ -2,7 +2,7 @@
   "id": "swse-saga-builder",
   "title": "SWSE Saga Builder",
   "description": "Plan a Star Wars Saga Edition character level by level inside Foundry, then create it as a finished actor.",
-  "version": "2.0.1",
+  "version": "2.0.2",
   "authors": [
     {
       "name": "Wes-l-eye",
@@ -29,7 +29,7 @@
   },
   "url": "https://github.com/Wes-l-eye/sagabuilder",
   "manifest": "https://raw.githubusercontent.com/Wes-l-eye/sagabuilder/foundry-release/module.json",
-  "download": "https://github.com/Wes-l-eye/sagabuilder/archive/refs/tags/foundry-2.0.1.zip",
+  "download": "https://github.com/Wes-l-eye/sagabuilder/archive/refs/tags/foundry-2.0.2.zip",
   "license": "LICENSE",
   "readme": "README.md"
 }
