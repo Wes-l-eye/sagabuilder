@@ -155,8 +155,8 @@ function startingCredits(d) {
 const classes = [];
 for (const d of load("classes")) {
   if (firstChange(d, "isHeroic") !== true && firstChange(d, "isHeroic") !== "true") continue;
-  const levels = [...(d.effects || [])].filter((e) => e.flags?.swse?.isLevel)
-    .sort((a, b) => a.flags.swse.level - b.flags.swse.level)
+  const levels = [...(d.effects || [])].filter((e) => e.flags?.sagaedition?.isLevel)
+    .sort((a, b) => a.flags.sagaedition.level - b.flags.sagaedition.level)
     .map((e) => {
       const ch = asArray(e.system?.changes ?? e.changes);
       return {
