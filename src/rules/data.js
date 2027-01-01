@@ -52,6 +52,17 @@ export const SIZE_TABLE = {
   Colossal: { ref: -10, stealth: -20, grapple: 20, dt: 50 },
 };
 
+// How much more or less than a Medium creature each size can carry.
+export const CARRY_BY_SIZE = { Fine: 0.01, Diminutive: 0.25, Tiny: 0.5, Small: 0.75, Medium: 1, Large: 2, Huge: 5, Gargantuan: 10, Colossal: 20 };
+
+// Team feats (Galaxy at War): +3 competence bonus on one skill. Allies nearby add more at the table.
+export const TEAM_FEATS = {
+  "Aquatic Specialists": "Swim", "Ascension Specialists": "Climb", "Covert Operatives": "Stealth", "Medical Team": "Treat Injury",
+  "Mounted Regiment": "Ride", "Nimble Team": "Acrobatics", "Slicer Team": "Use Computer", "Technical Experts": "Mechanics",
+  "Tireless Squad": "Endurance", "Unhindered Approach": "Jump", "Unified Squadron": "Pilot", "Wary Sentries": "Perception",
+  "Wilderness Specialists": "Survival",
+};
+
 // Droid locomotion (Core Rulebook ch. 12, "Locomotion"), matching the speed traits the SWSE system's
 // droid species grant once that locomotion system is installed. Speeds by size group.
 const SMALLER = ["Fine", "Diminutive", "Tiny", "Small"];

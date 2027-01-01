@@ -731,7 +731,7 @@ export default function MasterSagaPlanner() {
               </span>
             </div>
             <div style={{ fontSize:"0.62rem",color:"#334155",marginBottom:"8px" }}>
-              Trained = +5, Skill Focus = +5. Total = ½ level + ability mod + trained + focus + size (Stealth) + armor and condition penalties. Tap a class skill to toggle.
+              Trained = +5, Skill Focus = +5. Total = ½ level + ability mod + trained + focus + team feat + size (Stealth) + armor, heavy load and condition penalties. Tap a class skill to toggle.
             </div>
             <div style={{ display:"flex",flexDirection:"column",gap:"2px",maxHeight:"260px",overflowY:"auto" }}>
               {ALL_SKILLS.map(skill => {
@@ -1045,6 +1045,11 @@ export default function MasterSagaPlanner() {
                         </div>
                       ))}
                     </div>
+                    {d.load.heavy && (
+                      <div style={{ fontSize:"0.65rem",color:"#fbbf24",margin:"6px 0" }}>
+                        {d.load.overloaded ? "Too heavy to move" : d.load.strained ? "Straining under the load: speed 1, no Dexterity bonus to Reflex" : "Heavy load"}: carrying {d.load.weight} kg, heavy from {Math.round(d.load.heavyAt*10)/10} kg. −10 on Acrobatics, Climb, Endurance, Initiative, Jump, Stealth and Swim.
+                      </div>
+                    )}
                     {equippedWeapons.map(({item,weapon})=>{
                       const ws = calcWeaponStats(weapon);
                       return ws ? (
