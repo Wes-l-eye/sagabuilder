@@ -3,6 +3,7 @@
 import {
   ABILITIES, ALL_SKILLS, CLASSES_BY_NAME, SIZE_TABLE, SPECIES, SPECIES_BY_NAME, TALENTS_BY_NAME,
   featById, FORCE_SECRETS, FORCE_TECHNIQUES, ARMOR_BY_NAME, armorProficiency, droidSpeed, SKILL_NAMES,
+  CARRY_BY_SIZE, EQUIPMENT_BY_NAME, TEAM_FEATS, WEAPONS_BY_NAME,
 } from "./data.js";
 import { checkFeat, checkPrereq } from "./prereq.js";
 
@@ -284,6 +285,24 @@ export function classSkillsFor(ch, timeline = calculateTimeline(ch)) {
 }
 
 // ── Derived sheet numbers ───────────────────────────────────────────────────────────────────────
+// Weights are text, such as "18 Kilograms". A weight that depends on a droid's cost factor is part of the droid.
+function kilograms(text, droid) {
+  if (/cost factor/i.test(text || "") && droid) return 0;
+  const n = parseFloat(/[\d.]+/.exec(String(text || "").replace(/,/g, ""))?.[0]) || 0;
+  return /tons?\b/i.test(text || "") ? n * 1000 : n;
+}
+
+// Encumbrance (Core Rulebook p. 140): a heavy load is (half Strength) squared kilograms, doubled it strains you,
+// and above Strength squared you can't move.
+export function loadOf(ch, snap) {
+  const sp = speciesOf(ch);
+  const sum = (list, byName) => (list || []).reduce((t, i) => t + kilograms(byName.get(i.id)?.weight, sp.droid) * (i.qty || 1), 0);
+  const weight = sum(ch.armor, ARMOR_BY_NAME) + sum(ch.weapons, WEAPONS_BY_NAME) + sum(ch.gear, EQUIPMENT_BY_NAME);
+  const most = (snap.snapshotScores.str || 0) ** 2 * (CARRY_BY_SIZE[sp.size] || 1);
+  const heavyAt = most / 4;
+  return { weight: Math.round(weight * 10) / 10, heavyAt, heavy: weight > 0 && weight >= heavyAt, strained: weight > most / 2, overloaded: weight > most };
+}
+
 export function deriveStats(ch, snap) {
   const sp = speciesOf(ch);
   const size = SIZE_TABLE[sp.size] || SIZE_TABLE.Medium;
@@ -306,7 +325,9 @@ export function deriveStats(ch, snap) {
     else if (hasTalent("Armored Defense")) refBase = Math.max(level, armor.reflex);
     else refBase = armor.reflex;
   }
-  const dexToRef = armor && armor.maxDex !== null ? Math.min(m.dex, armor.maxDex) : m.dex;
+  const load = loadOf(ch, snap);
+  const armorDex = armor && armor.maxDex !== null ? Math.min(m.dex, armor.maxDex) : m.dex;
+  const dexToRef = load.strained ? Math.min(armorDex, 0) : armorDex;
   const fortAbility = sp.droid ? m.str : m.con;
   const reflex = 10 + refBase + dexToRef + snap.classDefenses.ref + size.ref + (sp.defense?.ref || 0) + (sp.defense?.naturalArmor || 0) + improved + ct;
   const fortitude = 10 + level + fortAbility + snap.classDefenses.fort + (sp.defense?.fort || 0) + (armor && proficient ? armor.fort : 0) + improved + ct;
@@ -324,7 +345,8 @@ export function deriveStats(ch, snap) {
     const isTrained = trained.has(s.name);
     const focus = has(`Skill Focus (${s.name})`) ? 5 : 0;
     const sizeMod = s.name === "Stealth" ? size.stealth : 0;
-    const total = halfLevel + abilityMod + (isTrained ? 5 : 0) + focus + sizeMod + (s.armorPenalty ? acp : 0) + ct;
+    const team = isTrained && snap.feats.some((f) => TEAM_FEATS[f] === s.name) ? 3 : 0;
+    const total = halfLevel + abilityMod + (isTrained ? 5 : 0) + focus + team + sizeMod + (s.armorPenalty ? acp + (load.heavy ? -10 : 0) : 0) + ct;
     return { ...s, total, trained: isTrained, focus: !!focus };
   });
 
@@ -336,10 +358,13 @@ export function deriveStats(ch, snap) {
     perception: skills.find((s) => s.name === "Perception").total,
     speed: (() => {
       const base = sp.droid ? droidSpeed(ch.droidLocomotion || "Walking", sp.size) : sp.speed;
-      return armor && /Medium|Heavy/.test(armor.type) && base >= 6 ? base - 2 : base;
+      if (load.overloaded) return 0;
+      if (load.strained) return Math.min(base, 1);
+      if (armor && /Medium|Heavy/.test(armor.type) && base >= 6) return base - 2;
+      return load.heavy && !(armor && /Medium|Heavy/.test(armor.type)) ? Math.floor(base * 3 / 4) : base;
     })(),
     secondWind: Math.max(Math.floor(snap.totalHP / 4), sp.droid ? 0 : (snap.snapshotScores.con || 0)),
-    skills, armor, armorProficient: proficient, armorCheckPenalty: acp, conditionPenalty: ct, size: sp.size,
+    skills, armor, armorProficient: proficient, armorCheckPenalty: acp, load, conditionPenalty: ct, size: sp.size,
   };
 }
 

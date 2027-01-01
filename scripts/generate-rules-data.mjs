@@ -70,6 +70,7 @@ function traitNumbers(names) {
     const t = traitsByName.get(n);
     if (!t) continue;
     for (const c of changesOf(t)) {
+      if (c.modifier) continue; // only counts against something, such as extreme cold or the Force
       const v = Number(c.value);
       if (c.key === "fortitudeDefenseBonus" && v) out.fort += v;
       if (c.key === "reflexDefenseBonus" && v) out.ref += v;
@@ -132,7 +133,8 @@ for (const d of load("species")) {
   }
   species.push({
     id: d._id, name: d.name, mods, size: size || "Medium", speed: speed ?? 6, otherSpeeds,
-    traits, traitText, grantedFeats, conditionalFeats,
+    // The compendium lists a conditional feat twice: as the condition and as the feat.
+    traits, traitText, grantedFeats: grantedFeats.filter((f) => !conditionalFeats.includes(f)), conditionalFeats,
     bonusFeat: nums.providesGeneralFeat > 0, bonusTrainedSkills: nums.trainedSkills,
     defense: { fort: nums.fort, ref: nums.ref, will: nums.will, naturalArmor: nums.naturalArmor },
     dtBonus: nums.dt, droid: isDroid, homebrew: isHomebrew(d),
@@ -156,7 +158,7 @@ for (const d of load("classes")) {
   const levels = [...(d.effects || [])].filter((e) => e.flags?.swse?.isLevel)
     .sort((a, b) => a.flags.swse.level - b.flags.swse.level)
     .map((e) => {
-      const ch = asArray(e.changes);
+      const ch = asArray(e.system?.changes ?? e.changes);
       return {
         bab: Number(ch.find((c) => c.key === "baseAttackBonus")?.value || 0),
         provides: ch.filter((c) => c.key === "provides").map((c) => String(c.value)),

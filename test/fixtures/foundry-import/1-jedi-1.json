@@ -1,7 +1,7 @@
 {
   "format": "saga-builder/foundry-swse",
   "version": 3,
-  "rules": "Wes-l-eye/Foundry-VTT-StarWars-SagaEdition@v14-finish (3f280e1)",
+  "rules": "Wes-l-eye/Foundry-VTT-StarWars-SagaEdition 14.9.16",
   "size": "Medium",
   "actor": {
     "name": "Test 1 Jedi 1",
@@ -62,7 +62,7 @@
     "flags": {
       "saga-builder": {
         "version": 3,
-        "rules": "Wes-l-eye/Foundry-VTT-StarWars-SagaEdition@v14-finish (3f280e1)"
+        "rules": "Wes-l-eye/Foundry-VTT-StarWars-SagaEdition 14.9.16"
       }
     }
   },

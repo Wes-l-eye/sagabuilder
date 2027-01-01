@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import {
-  SPECIES_BY_NAME, CLASSES_BY_NAME, CLASSES, FEATS, FEAT_BASES_BY_NAME, featById, TALENTS, TALENTS_BY_NAME, SKILL_NAMES, talentsFor,
+  SPECIES_BY_NAME, CLASSES_BY_NAME, CLASSES, FEATS, FEAT_BASES_BY_NAME, featById, TALENTS, TALENTS_BY_NAME, SKILL_NAMES, talentsFor, WEAPONS_BY_NAME,
 } from "../src/rules/data.js";
 import { calculateTimeline, calcSkillSlots, classSkillsFor, deriveStats } from "../src/rules/engine.js";
 import { buildFoundryExport, FOUNDRY_IMPORT_MACRO } from "../src/rules/foundry-export.js";
@@ -375,4 +375,41 @@ test("export: the Dark Side Score goes in the field the sheet shows", () => {
   const { system } = buildFoundryExport({ ...DEFAULT_CH, darkSideScore: 3 }).actor;
   assert.deepEqual(system.darkside, { value: 3 });
   assert.equal("darkSide" in system, false);
+});
+
+const statsOf = (ch) => { const t = calculateTimeline(ch); return deriveStats(ch, t[t.length - 1]); };
+const skillOf = (stats, name) => stats.skills.find((s) => s.name === name).total;
+
+test("species bonuses that only count against something are not in the defenses", () => {
+  for (const name of ["Hutt", "Toydarian", "Whiphid", "Chagrian", "Geonosian"]) {
+    const { fort, will } = SPECIES_BY_NAME.get(name).defense;
+    assert.deepEqual([name, fort, will], [name, 0, 0]);
+  }
+});
+
+test("a species' conditional Skill Focus needs the skill trained", () => {
+  const ewok = { ...jedi(1), species: "Ewok" };
+  const feats = (trainedSkills) => calculateTimeline({ ...ewok, trainedSkills })[0].feats.includes("Skill Focus (Survival)");
+  assert.equal(feats(["Survival"]), true);
+  assert.equal(feats(["Stealth"]), false);
+});
+
+test("a team feat is +3 on its skill while trained", () => {
+  const ch = { ...jedi(1), trainedSkills: ["Acrobatics"] };
+  const t = calculateTimeline(ch)[0];
+  const at = (c, feats) => skillOf(deriveStats(c, { ...t, feats: [...t.feats, ...feats] }), "Acrobatics");
+  assert.equal(at(ch, ["Nimble Team"]) - at(ch, []), 3);
+  assert.equal(at({ ...ch, trainedSkills: [] }, ["Nimble Team"]) - at({ ...ch, trainedSkills: [] }, []), 0);
+});
+
+test("loads: heavy from (half Strength) squared, then straining, then too much", () => {
+  const ch = { ...jedi(1), abilityScores: { ...jedi(1).abilityScores, str: 10, dex: 14 }, armor: [], weapons: [], gear: [] };
+  const heavy = WEAPONS_BY_NAME.get("Amban Phase-Pulse Blaster"); // 6 kg each
+  const carrying = (qty) => statsOf({ ...ch, weapons: qty ? [{ id: heavy.name, qty }] : [] });
+  const none = carrying(0), light = carrying(4), full = carrying(5), strain = carrying(9), over = carrying(17);
+  assert.deepEqual([none, light, full, strain, over].map((s) => s.speed), [6, 6, 4, 1, 0]);
+  assert.equal(skillOf(full, "Climb") - skillOf(light, "Climb"), -10);
+  assert.equal(skillOf(full, "Perception"), skillOf(light, "Perception"));
+  assert.equal(full.reflex, none.reflex);
+  assert.equal(strain.reflex, none.reflex - 2);
 });
