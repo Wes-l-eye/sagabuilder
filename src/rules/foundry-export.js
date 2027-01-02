@@ -5,8 +5,9 @@
 // pipeline (the same path the system uses to generate its NPC compendiums). The system then
 // pulls each item from its compendium and applies species traits, class level tables, starting
 // feats and choices itself, so the result matches what the sheet would build by hand.
-import { ABILITIES, CLASSES_BY_NAME, featById, TALENTS_BY_NAME, FORCE_POWERS_BY_NAME, RULES_META, SKILL_NAMES } from "./data.js";
-import { calculateTimeline, deriveStats, speciesOf, HP_METHODS, ASI_LEVELS } from "./engine.js";
+import { ABILITIES, CLASSES_BY_NAME, featById, TALENTS_BY_NAME, FORCE_POWERS_BY_NAME, RULES_META } from "./data.js";
+import { calculateTimeline, deriveStats, speciesOf, unknownSkills as strangeSkills, HP_METHODS, ASI_LEVELS } from "./engine.js";
+import { trainedIn } from "./house-rules.js";
 
 export const EXPORT_FORMAT = "saga-builder/foundry-swse";
 export const EXPORT_VERSION = 3;
@@ -57,11 +58,8 @@ export function buildFoundryExport(ch) {
 
   const skills = {};
   for (const [name, ability] of Object.entries(SKILL_ABILITY_FIXES)) skills[name] = { ability };
-  const unknownSkills = [];
-  for (const s of ch.trainedSkills || []) {
-    if (SKILL_NAMES.includes(s)) skills[s] = { ...(skills[s] || {}), trained: true };
-    else unknownSkills.push(s);
-  }
+  const unknownSkills = strangeSkills(ch);
+  for (const s of trainedIn(ch)) skills[s] = { ...(skills[s] || {}), trained: true };
   if (unknownSkills.length) warnings.push(`Not Saga Edition skills, left out: ${unknownSkills.join(", ")}`);
 
   const abilityIncreases = [];
@@ -184,7 +182,7 @@ const SWSEActor = game.swse.SWSEActor;
 const [actor] = await SWSEActor.create([foundry.utils.deepClone(data.actor)]);
 if (!actor) return ui.notifications.error("The actor could not be created.");
 for (const name of trainedSkillNames) {
-  if (!actor.system.skills?.[name]) problems.push(\`Unknown skill, not trained: \${name}\`);
+  if (!actor.system.skills?.[name]) problems.push(\`\${name} is not a skill in this world, so it is not trained. If it is a house rule, turn it on in the system settings\`);
 }
 actor.prepareData();
 actor.skipPrepare = true;

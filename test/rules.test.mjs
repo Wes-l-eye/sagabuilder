@@ -7,8 +7,9 @@ import path from "node:path";
 import {
   SPECIES_BY_NAME, CLASSES_BY_NAME, CLASSES, FEATS, FEAT_BASES_BY_NAME, featById, TALENTS, TALENTS_BY_NAME, SKILL_NAMES, talentsFor, WEAPONS_BY_NAME,
 } from "../src/rules/data.js";
-import { calculateTimeline, calcSkillSlots, classSkillsFor, deriveStats } from "../src/rules/engine.js";
+import { calculateTimeline, calcSkillSlots, classSkillsFor, deriveStats, featEligibility } from "../src/rules/engine.js";
 import { buildFoundryExport, FOUNDRY_IMPORT_MACRO } from "../src/rules/foundry-export.js";
+import { pointBuyTotal, skillsFor, slotsUsed, toggleTrained, trainedIn } from "../src/rules/house-rules.js";
 import { DEFAULT_CH, migrateCharacter } from "../src/rules/legacy.js";
 
 const make = (over) => ({ ...DEFAULT_CH, ...over, abilityScores: { ...DEFAULT_CH.abilityScores, ...(over.abilityScores || {}) } });
@@ -366,7 +367,7 @@ test("import macro names a trained skill Foundry doesn't know", async () => {
   const e = buildFoundryExport(jedi(1));
   e.actor.system.skills["Insight"] = { trained: true }; // e.g. an export edited by hand
   const notes = await runMacroWithFakeFoundry(e, { dropSkills: ["Insight"] });
-  assert.ok(notes.some((n) => n.includes("Unknown skill, not trained: Insight")), notes.join(" | "));
+  assert.ok(notes.some((n) => n.includes("Insight is not a skill in this world")), notes.join(" | "));
   const clean = await runMacroWithFakeFoundry(buildFoundryExport(jedi(1)));
   assert.ok(clean.some((n) => n.startsWith("Imported") && !n.includes("problem")), clean.join(" | "));
 });
@@ -412,4 +413,54 @@ test("loads: heavy from (half Strength) squared, then straining, then too much",
   assert.equal(skillOf(full, "Perception"), skillOf(light, "Perception"));
   assert.equal(full.reflex, none.reflex);
   assert.equal(strain.reflex, none.reflex - 2);
+});
+
+// ── House rules ─────────────────────────────────────────────────────────────────────────────────
+const houseScout = (houseRules, over = {}) => make({ name: "House Scout", species: "Human", level: 1, houseRules, trainedSkills: ["Climb", "Swim", "Perception"], levelPlan: { 1: { classId: "Scout" } }, ...over });
+const sheet = (ch) => deriveStats(ch, last(calculateTimeline(ch)));
+const houseSkill = (ch, name) => sheet(ch).skills.find((s) => s.name === name);
+
+test("house rules: without any, the 25 skills of the book", () => {
+  assert.deepEqual(sheet(houseScout({})).skills.map((s) => s.name), SKILL_NAMES);
+});
+
+test("house rules: a merged skill replaces its parts, keeps their training and goes back again", () => {
+  const ch = houseScout({ mergeAthletics: true });
+  const names = sheet(ch).skills.map((s) => s.name);
+  assert.ok(names.includes("Athletics") && !["Climb", "Jump", "Swim"].some((n) => names.includes(n)));
+  assert.deepEqual(trainedIn(ch), ["Athletics", "Perception"]);
+  assert.ok(classSkillsFor(ch).has("Athletics"));
+  assert.deepEqual(toggleTrained(ch, "Athletics"), ["Perception"]);
+  assert.deepEqual(trainedIn({ ...ch, houseRules: {} }), ["Climb", "Swim", "Perception"]);
+  assert.deepEqual(skillsFor(houseScout({ mergeAthletics: true, mergeAgility: true })).find((s) => s.name === "Athletics").parts, ["Climb", "Swim"]);
+});
+
+test("house rules: training and Skill Focus in a merged skill meet the book's requirements", () => {
+  const ch = houseScout({ mergeAthletics: true }, { trainedSkills: ["Athletics"], levelPlan: { 1: { classId: "Scout", generalFeat: "Skill Focus (Athletics)" } } });
+  const t = last(calculateTimeline(ch));
+  assert.ok(t.isChoiceValid, t.invalidReason);
+  const state = { level: 1, bab: 0, scores: t.snapshotScores, classCounts: t.classCounts, feats: t.feats, talents: [], techniques: [], secrets: [] };
+  const needs = FEATS.find((f) => JSON.stringify(f.prereq || "").includes('"TRAINED SKILL"') && /"requirement":"(Climb|Jump|Swim)"/.test(JSON.stringify(f.prereq)));
+  assert.ok(!featEligibility(needs.id, ch, state).unmet.some((u) => /climb|jump|swim/i.test(u)), needs.id);
+  assert.deepEqual(featEligibility("Skill Focus (Climb)", ch, state).unmet, ["Already taken"]);
+  assert.equal(houseSkill(ch, "Athletics").total, 10);
+});
+
+test("house rules: Skill Focus by level, and late", () => {
+  const at = (rules) => houseSkill(houseScout(rules, { level: 1, trainedSkills: ["Perception"], levelPlan: { 1: { classId: "Scout", generalFeat: "Skill Focus (Perception)" } } }), "Perception").total;
+  assert.deepEqual([at({}), at({ skillFocus: "charLevelUp" }), at({ skillFocus: "charLevelDown" }), at({ skillFocusDelay: true })], [10, 6, 5, 5]);
+});
+
+test("house rules: extra Knowledge skills and ability points", () => {
+  const ch = houseScout({ bonusKnowledge: 1 }, { trainedSkills: ["Perception", "Knowledge (Tactics)", "Knowledge (Technology)"] });
+  assert.equal(slotsUsed(ch), 2);
+  assert.deepEqual([pointBuyTotal(ch, false), pointBuyTotal(ch, true), pointBuyTotal({ ...ch, pointBuy: 28 }, false), pointBuyTotal({ houseRules: { pointBuy: 32 } }, false)], [25, 21, 28, 32]);
+});
+
+test("house rules: saves keep them, and the export names the merged skill", () => {
+  const ch = migrateCharacter(JSON.parse(JSON.stringify(houseScout({ mergeDiplomacy: true }, { trainedSkills: ["Diplomacy", "Persuasion"] })))).ch;
+  assert.deepEqual(ch.trainedSkills, ["Diplomacy", "Persuasion"]);
+  const e = buildFoundryExport(ch);
+  assert.ok(e.actor.system.skills.Diplomacy.trained && !e.actor.system.skills.Persuasion);
+  assert.equal(e.expected.trainedSkills, 1);
 });
