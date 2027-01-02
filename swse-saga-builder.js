@@ -54572,13 +54572,13 @@ function gt(e) {
 	for (let t of e.gear || []) h.push({
 		name: t.id,
 		type: "equipment",
-		pack: "swse.equipment",
+		pack: "sagaedition.equipment",
 		...t.qty > 1 ? { quantity: t.qty } : {}
 	});
 	r.droid && h.push({
 		name: e.droidLocomotion || "Walking",
 		type: "droid system",
-		pack: "swse.droid-systems",
+		pack: "sagaedition.droid-systems",
 		equip: "installed"
 	}), e.destiny && h.push({
 		name: e.destiny,
@@ -54653,7 +54653,7 @@ if (!text) return;
 let data;
 try { data = JSON.parse(text); } catch (e) { return ui.notifications.error("That text is not valid JSON."); }
 if (data?.format !== "${M}") return ui.notifications.error("That is not a Saga Builder Foundry export.");
-if (game.system.id !== "swse") return ui.notifications.error("This world does not use the Star Wars Saga Edition system.");
+if (game.system.id !== "sagaedition") return ui.notifications.error("This world does not use the Star Wars Saga Edition system.");
 const problems = [...(data.warnings || [])];
 
 // Foundry drops skills it doesn't know while creating the actor (and can change the data passed in),
@@ -59949,7 +59949,7 @@ function At({ host: e = null } = {}) {
 //#region \0foundry-importer
 async function jt(e) {
 	if (e?.format !== "saga-builder/foundry-swse") return ui.notifications.error("That is not a Saga Builder Foundry export.");
-	if (game.system.id !== "swse") return ui.notifications.error("This world does not use the Star Wars Saga Edition system.");
+	if (game.system.id !== "sagaedition") return ui.notifications.error("This world does not use the Star Wars Saga Edition system.");
 	let t = [...e.warnings || []], n = Object.entries(e.actor.system?.skills || {}).filter(([, e]) => e?.trained).map(([e]) => e), [r] = await game.swse.SWSEActor.create([foundry.utils.deepClone(e.actor)]);
 	if (!r) return ui.notifications.error("The actor could not be created.");
 	for (let e of n) r.system.skills?.[e] || t.push(`Unknown skill, not trained: ${e}`);
