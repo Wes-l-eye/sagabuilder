@@ -12,7 +12,7 @@ https://raw.githubusercontent.com/Wes-l-eye/sagabuilder/foundry-release/module.j
 ```
 
 You need Foundry v14 and the
-[Star Wars Saga Edition system](https://github.com/Wes-l-eye/Foundry-VTT-StarWars-SagaEdition) 14.3.1 or later.
+[Star Wars Saga Edition system](https://github.com/Wes-l-eye/Foundry-VTT-StarWars-SagaEdition) 14.10.0 or later.
 
 ## Use
 
