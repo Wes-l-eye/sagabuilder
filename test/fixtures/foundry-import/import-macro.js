@@ -21,7 +21,7 @@ const SWSEActor = game.swse.SWSEActor;
 const [actor] = await SWSEActor.create([foundry.utils.deepClone(data.actor)]);
 if (!actor) return ui.notifications.error("The actor could not be created.");
 for (const name of trainedSkillNames) {
-  if (!actor.system.skills?.[name]) problems.push(`Unknown skill, not trained: ${name}`);
+  if (!actor.system.skills?.[name]) problems.push(`${name} is not a skill in this world, so it is not trained. If it is a house rule, turn it on in the system settings`);
 }
 actor.prepareData();
 actor.skipPrepare = true;

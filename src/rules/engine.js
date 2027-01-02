@@ -1,11 +1,12 @@
 // Character progression and derived statistics, following the Saga Edition Core Rulebook.
 // Pure functions: everything is computed from the saved character object `ch`.
 import {
-  ABILITIES, ALL_SKILLS, CLASSES_BY_NAME, SIZE_TABLE, SPECIES, SPECIES_BY_NAME, TALENTS_BY_NAME,
-  featById, FORCE_SECRETS, FORCE_TECHNIQUES, ARMOR_BY_NAME, armorProficiency, droidSpeed, SKILL_NAMES,
+  ABILITIES, CLASSES_BY_NAME, SIZE_TABLE, SPECIES, SPECIES_BY_NAME, TALENTS_BY_NAME,
+  featById, FORCE_SECRETS, FORCE_TECHNIQUES, ARMOR_BY_NAME, armorProficiency, droidSpeed,
   CARRY_BY_SIZE, EQUIPMENT_BY_NAME, TEAM_FEATS, WEAPONS_BY_NAME,
 } from "./data.js";
 import { checkFeat, checkPrereq } from "./prereq.js";
+import { featsWithParts, focusBonus, KNOWN_SKILLS, skillInUse, skillsFor, trainedIn, withParts } from "./house-rules.js";
 
 export const mod = (score) => (score === null || score === undefined ? 0 : Math.floor((score - 10) / 2));
 export const ASI_LEVELS = [4, 8, 12, 16, 20];
@@ -36,7 +37,7 @@ export const CONDITION_TRACK = [
 
 // Trained skills on the character that are not Saga Edition skills (e.g. typed by hand in an old save).
 export function unknownSkills(ch) {
-  return (ch.trainedSkills || []).filter((s) => !SKILL_NAMES.includes(s));
+  return (ch.trainedSkills || []).filter((s) => !KNOWN_SKILLS.includes(s));
 }
 
 export function speciesOf(ch) {
@@ -81,7 +82,7 @@ function prereqContext(ch, state) {
   const sp = speciesOf(ch);
   return {
     level: state.level, bab: state.bab, abilities: state.scores,
-    trained: new Set(ch.trainedSkills || []), feats: new Set(state.feats), talents: new Set(state.talents),
+    trained: withParts(ch, trainedIn(ch)), feats: featsWithParts(ch, state.feats), talents: new Set(state.talents),
     species: sp.name, speciesTraits: new Set(sp.traits), size: sp.size, droid: sp.droid,
     classes: new Map(Object.entries(state.classCounts)), forcePowers: new Set(ch.forcePowers || []),
     forceTechniques: state.techniques.length, forceSecrets: state.secrets.length,
@@ -108,13 +109,16 @@ export function featEligibility(featId, ch, state) {
   const f = featById(featId);
   if (!f) return { ok: false, unmet: ["Unknown feat"], manual: [] };
   if (state.feats.includes(f.id) && !(f.multiple && !f.payload)) return { ok: false, unmet: ["Already taken"], manual: [] };
+  // Skill Focus (Climb) and Skill Focus (Athletics) are the same feat once those are merged.
+  const focus = (id) => /^Skill Focus \((.*)\)$/.exec(id)?.[1];
+  if (focus(f.id) && state.feats.some((x) => focus(x) && skillInUse(ch, focus(x)) === skillInUse(ch, focus(f.id)))) return { ok: false, unmet: ["Already taken"], manual: [] };
   return checkFeat(f, prereqContext(ch, state));
 }
 
 // Species bonus feats that need a condition: Skill Focus (X) needs X trained; others their own prerequisites.
 function conditionalFeatMet(name, ch, state) {
   const sf = /^Skill Focus \((.*)\)$/.exec(name);
-  if (sf) return (ch.trainedSkills || []).includes(sf[1]);
+  if (sf) return trainedIn(ch).includes(skillInUse(ch, sf[1]));
   const f = featById(name);
   return f ? checkFeat(f, prereqContext(ch, state)).ok : false;
 }
@@ -278,7 +282,9 @@ export function classSkillsFor(ch, timeline = calculateTimeline(ch)) {
   const set = new Set();
   for (const p of Object.values(ch.levelPlan || {})) {
     const c = CLASSES_BY_NAME.get(p?.classId);
-    if (c && !c.prestige) c.classSkills.forEach((s) => set.add(s));
+    if (!c || c.prestige) continue;
+    c.classSkills.forEach((s) => set.add(skillInUse(ch, s)));
+    for (const s of skillsFor(ch)) if (s.classes?.includes(c.name)) set.add(s.name);
   }
   if (timeline[timeline.length - 1]?.feats.includes("Force Sensitivity")) set.add("Use the Force");
   return set;
@@ -338,16 +344,17 @@ export function deriveStats(ch, snap) {
   let acp = 0;
   if (armor && !proficient) acp = /Heavy/.test(armor.type) ? -10 : /Medium/.test(armor.type) ? -5 : -2;
 
-  const trained = new Set(ch.trainedSkills || []);
+  const trained = new Set(trainedIn(ch));
   const halfLevel = Math.floor(level / 2);
-  const skills = ALL_SKILLS.map((s) => {
+  const skills = skillsFor(ch).map((s) => {
     const abilityMod = s.ability === "con" && sp.droid ? 0 : m[s.ability];
     const isTrained = trained.has(s.name);
-    const focus = has(`Skill Focus (${s.name})`) ? 5 : 0;
+    const focused = [s.name, ...(s.parts || [])].some((n) => has(`Skill Focus (${n})`));
+    const focus = focused ? focusBonus(ch, level) : 0;
     const sizeMod = s.name === "Stealth" ? size.stealth : 0;
     const team = isTrained && snap.feats.some((f) => TEAM_FEATS[f] === s.name) ? 3 : 0;
     const total = halfLevel + abilityMod + (isTrained ? 5 : 0) + focus + team + sizeMod + (s.armorPenalty ? acp + (load.heavy ? -10 : 0) : 0) + ct;
-    return { ...s, total, trained: isTrained, focus: !!focus };
+    return { ...s, total, trained: isTrained, focus: focused };
   });
 
   return {

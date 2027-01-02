@@ -1,7 +1,8 @@
 // Start a plan from what is on an existing sheet. The sheet doesn't say at which level a feat or
 // talent was taken, so those are left for the player to pick again.
-import { CLASSES_BY_NAME, SPECIES_BY_NAME, FORCE_POWERS_BY_NAME, WEAPONS_BY_NAME, ARMOR_BY_NAME, EQUIPMENT_BY_NAME, DESTINIES, SKILL_NAMES } from "../../src/rules/data.js";
+import { CLASSES_BY_NAME, SPECIES_BY_NAME, FORCE_POWERS_BY_NAME, WEAPONS_BY_NAME, ARMOR_BY_NAME, EQUIPMENT_BY_NAME, DESTINIES } from "../../src/rules/data.js";
 import { DEFAULT_CH } from "../../src/rules/legacy.js";
+import { KNOWN_SKILLS } from "../../src/rules/house-rules.js";
 
 export function planFromActor(actor) {
   const sys = actor.system ?? {};
@@ -25,7 +26,7 @@ export function planFromActor(actor) {
   const levels = Object.keys(ch.levelPlan).map(Number);
   ch.level = Math.max(1, ...levels);
 
-  ch.trainedSkills = Object.entries(sys.skills ?? {}).filter(([name, s]) => s?.trained && SKILL_NAMES.includes(name)).map(([name]) => name);
+  ch.trainedSkills = Object.entries(sys.skills ?? {}).filter(([name, s]) => s?.trained && KNOWN_SKILLS.includes(name)).map(([name]) => name);
   ch.forcePowers = items("forcePower").map((i) => i.name).filter((n) => FORCE_POWERS_BY_NAME.has(n));
   const owned = (type, table) => items(type).filter((i) => table.has(i.name))
     .map((i) => ({ id: i.name, name: i.name, cost: table.get(i.name).cost || 0, given: true, equipped: false }));

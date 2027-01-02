@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import {
-  ALL_SKILLS, ABILITY_NAMES, SPECIES, SPECIES_BY_NAME, CLASSES, CLASSES_BY_NAME, TALENTS_BY_NAME, talentsFor,
+  ABILITY_NAMES, SPECIES, SPECIES_BY_NAME, CLASSES, CLASSES_BY_NAME, TALENTS_BY_NAME, talentsFor,
   FEATS, featById, FORCE_POWERS, FORCE_POWERS_BY_NAME, FORCE_TECHNIQUES, FORCE_SECRETS, ARMOR, ARMOR_BY_NAME,
   WEAPONS, WEAPONS_BY_NAME, EQUIPMENT, EQUIPMENT_BY_NAME, DESTINIES, proficiencyFor, weaponFocusGroup,
   armorProficiency, RULES_META, WEAPON_GROUPS, DROID_LOCOMOTION, droidSpeed,
@@ -9,6 +9,7 @@ import {
   calculateTimeline, calcSkillSlots as calcSlotsFor, classSkillsFor, deriveStats, weaponLine,
   featEligibility, talentEligibility, classEligibility, PB_COSTS, HP_METHODS, CONDITION_TRACK, speciesOf,
 } from './rules/engine.js';
+import { bonusKnowledge, FOCUS_BONUS, focusBonus, offersFeat, pointBuyTotal, skillsFor, slotsUsed, SWITCHES, toggleTrained, trainedIn } from './rules/house-rules.js';
 import { describePrereq } from './rules/prereq.js';
 import { DEFAULT_CH, migrateCharacter, SCHEMA_VERSION } from './rules/legacy.js';
 import { exportToFoundryString, FOUNDRY_IMPORT_MACRO } from './rules/foundry-export.js';
@@ -70,6 +71,7 @@ const loadCharacter = (raw) => {
 //   storage         stands in for localStorage, holding the one character being planned
 //   notes           messages to show above the plan at first
 //   onChange(ch)    called after every change
+//   houseRules      the house rules of that place; they can't be changed here then
 //   create          { label, hint, run(ch) } replaces the copy-and-paste Foundry export
 export default function MasterSagaPlanner({ host = null } = {}) {
   const localStorage = host?.storage ?? window.localStorage;
@@ -144,10 +146,11 @@ export default function MasterSagaPlanner({ host = null } = {}) {
       localStorage.setItem("swse_charList", JSON.stringify(updated));
       return updated;
     });
-    localStorage.setItem(`swse_char_${id}`, JSON.stringify(DEFAULT_CH));
+    const fresh = { ...DEFAULT_CH, houseRules: ch.houseRules || {} }; // most likely for the same table
+    localStorage.setItem(`swse_char_${id}`, JSON.stringify(fresh));
     localStorage.setItem("swse_activeCharId", id);
     setActiveCharId(id);
-    setCh({ ...DEFAULT_CH });
+    setCh(fresh);
   };
 
   const switchCharacter = (id) => {
@@ -193,9 +196,10 @@ export default function MasterSagaPlanner({ host = null } = {}) {
   };
 
   // Point buy
-  // Point buy: 25 points (Core Rulebook); 28 is the book's higher-powered option.
-  const PB_TOTAL = ch.pointBuy === 28 ? 28 : 25;
-  const pbSpent = Object.values(ch.abilityScores).reduce((s, v) => s + (PB_COSTS[v] ?? 0), 0);
+  // Point buy: 25 points (Core Rulebook); 28 is the book's higher-powered option. Droids: 21, without Constitution.
+  const droidHero = !!speciesOf(ch).droid;
+  const PB_TOTAL = pointBuyTotal(ch, droidHero);
+  const pbSpent = Object.entries(ch.abilityScores).reduce((s, [ab, v]) => s + (droidHero && ab === "con" ? 0 : PB_COSTS[v] ?? 0), 0);
   const pbRemaining = PB_TOTAL - pbSpent;
 
   const changeScore = (ab, dir) => {
@@ -235,11 +239,7 @@ export default function MasterSagaPlanner({ host = null } = {}) {
   };
 
   const toggleSkill = (skillName) => {
-    setCh(prev => {
-      const trained = prev.trainedSkills.includes(skillName);
-      if (trained) return { ...prev, trainedSkills: prev.trainedSkills.filter(s => s !== skillName) };
-      return { ...prev, trainedSkills: [...prev.trainedSkills, skillName] };
-    });
+    setCh(prev => ({ ...prev, trainedSkills: toggleTrained(prev, skillName) }));
   };
 
   // Current species data
@@ -260,7 +260,11 @@ export default function MasterSagaPlanner({ host = null } = {}) {
   const ctPenalty = CONDITION_TRACK[ch.conditionTrack]?.penalty ?? 0;
 
   // Effective trained skills = player picks
-  const effectiveTrainedSkills = new Set([...ch.trainedSkills]);
+  const SKILLS = skillsFor(ch);
+  const trainedNow = trainedIn(ch);
+  const effectiveTrainedSkills = new Set(trainedNow);
+  const houseRules = ch.houseRules || {};
+  const setHouseRule = (key, value) => setCh(p => ({ ...p, houseRules: { ...p.houseRules, [key]: value } }));
 
   // Class skills: every base class in the plan (prestige classes add none)
   const availableClassSkills = classSkillsFor(ch, timelineSnapshots);
@@ -671,15 +675,53 @@ export default function MasterSagaPlanner({ host = null } = {}) {
             })()}
           </>)}
 
+          {/* ── House rules ── */}
+          {(!host?.houseRules || Object.values(houseRules).some(Boolean)) && panel(<details>
+            <summary style={{ cursor:"pointer",fontSize:"0.72rem",color:"#94a3b8" }}>
+              House rules{(() => {
+                const on = [...SWITCHES.filter(([k])=>houseRules[k]).map(([,name])=>name),
+                  houseRules.skillFocus&&houseRules.skillFocus!=="default"?`Skill Focus: ${FOCUS_BONUS[houseRules.skillFocus]?.label.toLowerCase()}`:null,
+                  bonusKnowledge(ch)?`${bonusKnowledge(ch)} extra Knowledge`:null,
+                  houseRules.pointBuy?`${houseRules.pointBuy} ability points`:null,
+                  houseRules.pointBuyDroid?`${houseRules.pointBuyDroid} for droids`:null].filter(Boolean);
+                return on.length ? `: ${on.join(", ")}` : ": none";
+              })()}
+            </summary>
+            <div style={{ fontSize:"0.62rem",color:"#64748b",margin:"8px 0" }}>
+              {host?.houseRules ? "These come from this world's system settings. Your GM can change them there." : "Only if your table plays with them. Everything else follows the books."}
+            </div>
+            <div style={{ display:"flex",flexDirection:"column",gap:"6px",fontSize:"0.74rem",color:"#cbd5e1" }}>
+              {SWITCHES.map(([key,name,text])=>(
+                <label key={key} style={{ display:"flex",gap:"8px",alignItems:"baseline" }}>
+                  <input type="checkbox" checked={!!houseRules[key]} disabled={!!host?.houseRules} onChange={e=>setHouseRule(key,e.target.checked)} />
+                  <span><b>{name}:</b> <span style={{ color:"#94a3b8" }}>{text}</span></span>
+                </label>
+              ))}
+              <label>Skill Focus gives{" "}
+                <select value={houseRules.skillFocus||"default"} disabled={!!host?.houseRules} onChange={e=>setHouseRule("skillFocus",e.target.value==="default"?"":e.target.value)}
+                  style={{ background:"#0f172a",color:"#93c5fd",border:"1px solid #334155",borderRadius:"5px",fontSize:"0.7rem",padding:"2px 4px" }}>
+                  {Object.entries(FOCUS_BONUS).map(([k,v])=><option key={k} value={k}>{v.label}</option>)}
+                </select>
+              </label>
+              {[["bonusKnowledge","Extra trained Knowledge skills","0"],["pointBuy","Ability points","25"],["pointBuyDroid","Ability points for droids","21"]].map(([key,name,usual])=>(
+                <label key={key} style={{ display:"flex",gap:"8px",alignItems:"center" }}>{name}
+                  <input type="number" min="0" max="99" value={houseRules[key]||""} placeholder={usual} disabled={!!host?.houseRules}
+                    onChange={e=>setHouseRule(key,Math.max(0,parseInt(e.target.value,10)||0))}
+                    style={{ width:"56px",background:"#0f172a",color:"#93c5fd",border:"1px solid #334155",borderRadius:"5px",fontSize:"0.72rem",padding:"2px 4px" }} />
+                </label>
+              ))}
+            </div>
+          </details>)}
+
           {/* ── Ability Scores — Point Buy ── */}
           {panel(<>
             <div style={{ display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:"4px" }}>
               {secLabel("Ability Scores — Point Buy")}
-              <select value={PB_TOTAL} onChange={e=>setCh(p=>({...p,pointBuy:parseInt(e.target.value,10)}))}
+              {!houseRules[droidHero?"pointBuyDroid":"pointBuy"]&&<select value={ch.pointBuy===28?28:25} onChange={e=>setCh(p=>({...p,pointBuy:parseInt(e.target.value,10)}))}
                 style={{ marginTop:"-8px",background:"#0f172a",color:"#93c5fd",border:"1px solid #334155",borderRadius:"5px",fontSize:"0.65rem",padding:"2px 4px" }}>
-                <option value={25}>25 points (Core Rulebook)</option>
-                <option value={28}>28 points (higher-powered option)</option>
-              </select>
+                <option value={25}>{droidHero?21:25} points (Core Rulebook)</option>
+                <option value={28}>{droidHero?24:28} points (higher-powered option)</option>
+              </select>}
               <div style={{ fontSize:"0.72rem",fontWeight:"bold",padding:"3px 10px",borderRadius:"20px",marginTop:"-8px",
                 background:pbRemaining<0?"rgba(239,68,68,0.15)":pbRemaining===0?"rgba(74,222,128,0.15)":"rgba(96,165,250,0.1)",
                 color:pbRemaining<0?"#f87171":pbRemaining===0?"#4ade80":"#93c5fd",
@@ -698,8 +740,8 @@ export default function MasterSagaPlanner({ host = null } = {}) {
               const final = droidCon ? "—" : (currentLevelMetrics?.snapshotScores[ab] ?? (base+sMod));
               const mod   = droidCon ? 0 : Math.floor((final-10)/2);
               const cost  = PB_COSTS[base] ?? 0;
-              const canUp = base<18 && pbSpent+((PB_COSTS[base+1]??999)-cost)<=PB_TOTAL;
-              const canDn = base>8;
+              const canUp = !droidCon && base<18 && pbSpent+((PB_COSTS[base+1]??999)-cost)<=PB_TOTAL;
+              const canDn = !droidCon && base>8;
               return (
                 <div key={ab} style={{ display:"flex",alignItems:"center",gap:"8px",marginBottom:"5px",
                   background:"#020712",padding:"6px 10px",borderRadius:"8px",border:"1px solid #1e293b" }}>
@@ -715,7 +757,7 @@ export default function MasterSagaPlanner({ host = null } = {}) {
                     style={{ width:"30px",height:"30px",borderRadius:"6px",border:"1px solid #334155",flexShrink:0,
                       background:canUp?"#1e293b":"#0a0f1a",color:canUp?"#e2e8f0":"#334155",fontSize:"1.1rem",cursor:canUp?"pointer":"not-allowed" }}>+</button>
                   <div style={{ marginLeft:"auto",display:"flex",alignItems:"center",gap:"8px",flexShrink:0 }}>
-                    <div style={{ fontSize:"0.58rem",color:"#334155" }}>{cost}pt</div>
+                    <div style={{ fontSize:"0.58rem",color:"#334155" }}>{droidCon?0:cost}pt</div>
                     <div style={{ fontFamily:"monospace",fontSize:"0.88rem",fontWeight:"bold",minWidth:"28px",textAlign:"right",
                       color:mod>0?"#4ade80":mod<0?"#f87171":"#94a3b8" }}>{fmtMod(mod)}</div>
                   </div>
@@ -732,23 +774,23 @@ export default function MasterSagaPlanner({ host = null } = {}) {
             <div style={{ display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:"6px" }}>
               {secLabel("Trained Skills")}
               <span style={{ fontSize:"0.7rem",fontWeight:"bold",padding:"2px 8px",borderRadius:"10px",
-                background:ch.trainedSkills.length>totalSkillSlots?"rgba(239,68,68,0.15)":"rgba(74,222,128,0.1)",
-                color:ch.trainedSkills.length>totalSkillSlots?"#f87171":"#4ade80",
-                border:`1px solid ${ch.trainedSkills.length>totalSkillSlots?"#ef4444":"#166534"}` }}>
-                {ch.trainedSkills.length} / {totalSkillSlots}
+                background:slotsUsed(ch)>totalSkillSlots?"rgba(239,68,68,0.15)":"rgba(74,222,128,0.1)",
+                color:slotsUsed(ch)>totalSkillSlots?"#f87171":"#4ade80",
+                border:`1px solid ${slotsUsed(ch)>totalSkillSlots?"#ef4444":"#166534"}` }}>
+                {trainedNow.length} / {totalSkillSlots}{bonusKnowledge(ch)?` + ${bonusKnowledge(ch)} Knowledge`:""}
               </span>
             </div>
             <div style={{ fontSize:"0.62rem",color:"#334155",marginBottom:"8px" }}>
-              Trained = +5, Skill Focus = +5. Total = ½ level + ability mod + trained + focus + team feat + size (Stealth) + armor, heavy load and condition penalties. Tap a class skill to toggle.
+              Trained = +5, Skill Focus = +{focusBonus(ch, ch.level)}. Total = ½ level + ability mod + trained + focus + team feat + size (Stealth) + armor, heavy load and condition penalties. Tap a class skill to toggle.
             </div>
             <div style={{ display:"flex",flexDirection:"column",gap:"2px",maxHeight:"260px",overflowY:"auto" }}>
-              {ALL_SKILLS.map(skill => {
-                const trained    = ch.trainedSkills.includes(skill.name);
+              {SKILLS.map(skill => {
+                const trained    = trainedNow.includes(skill.name);
                 const traitAuto  = !trained && effectiveTrainedSkills.has(skill.name);
                 const effTrained = trained || traitAuto;
                 const total      = derived?.skills.find(x=>x.name===skill.name)?.total ?? 0;
                 const isCS       = availableClassSkills.has(skill.name);
-                const atCap      = !trained && ch.trainedSkills.length>=totalSkillSlots;
+                const atCap      = !trained && slotsUsed(ch, [...trainedNow, skill.name])>totalSkillSlots;
                 return (
                   <div key={skill.name} onClick={()=>!traitAuto&&isCS&&(!atCap||trained)?toggleSkill(skill.name):null}
                     style={{ display:"flex",alignItems:"center",justifyContent:"space-between",padding:"4px 8px",borderRadius:"5px",
@@ -825,7 +867,7 @@ export default function MasterSagaPlanner({ host = null } = {}) {
                     id:`${key}-${lvl}`, value:plan[key]||null,
                     onChange:v=>handleLevelPlanChange(lvl,key,v),
                     placeholder:`-- No ${label.toLowerCase()} --`, showNone:true, searchable:true,
-                    options: list.filter(f => !own.includes(f.id) || (f.multiple && !f.payload)).map(f => featOption(f, own)),
+                    options: list.filter(f => offersFeat(ch, f)).filter(f => !own.includes(f.id) || (f.multiple && !f.payload)).map(f => featOption(f, own)),
                   });
                 };
                 const talentPicker = () => {
@@ -1161,16 +1203,16 @@ export default function MasterSagaPlanner({ host = null } = {}) {
 
           {/* All skills */}
           {panel(<>
-            {secLabel(`Skills (${effectiveTrainedSkills.size} trained / ${ALL_SKILLS.length} total)`)}
+            {secLabel(`Skills (${effectiveTrainedSkills.size} trained / ${SKILLS.length} total)`)}
             <div style={{ display:"grid",gridTemplateColumns:"1fr 1fr",gap:"2px" }}>
-              {[...ALL_SKILLS].sort((a,b)=>{
+              {[...SKILLS].sort((a,b)=>{
                 const aT=effectiveTrainedSkills.has(a.name);
                 const bT=effectiveTrainedSkills.has(b.name);
                 return bT-aT || a.name.localeCompare(b.name);
               }).map(skill=>{
                 const abilMod=currentLevelMetrics?.snapshotMods[skill.ability]??Math.floor((ch.abilityScores[skill.ability]-10)/2);
                 const trained=effectiveTrainedSkills.has(skill.name);
-                const isTraitSkill=trained&&!ch.trainedSkills.includes(skill.name);
+                const isTraitSkill=trained&&!trainedNow.includes(skill.name);
                 const isClass=availableClassSkills.has(skill.name);
                 const total=derived?.skills.find(x=>x.name===skill.name)?.total ?? 0;
                 return(
@@ -1977,7 +2019,7 @@ export default function MasterSagaPlanner({ host = null } = {}) {
                 <div style={{ fontSize:"0.68rem",color:"#8b5cf6",fontWeight:"bold",marginBottom:"6px" }}>IMPORT</div>
                 <textarea value={importString} onChange={e=>setImportString(e.target.value)} placeholder="Paste JSON here..."
                   style={{ width:"100%",height:"60px",background:"#0a0f1a",color:"#fff",border:"1px solid #334155",fontSize:"0.68rem",padding:"5px",resize:"none",borderRadius:"4px",boxSizing:"border-box" }}/>
-                <button onClick={()=>{if(!importString.trim())return;const r=CharacterSerializationEngine.validateAndParseImport(importString);if(r.valid){setCh(r.data);setMigrationNotes(r.notes||[]);setImportString("");showStatus("Loaded!");}else showStatus(r.error,true);}}
+                <button onClick={()=>{if(!importString.trim())return;const r=CharacterSerializationEngine.validateAndParseImport(importString);if(r.valid){setCh(host?.houseRules ? { ...r.data, houseRules: host.houseRules } : r.data);setMigrationNotes(r.notes||[]);setImportString("");showStatus("Loaded!");}else showStatus(r.error,true);}}
                   style={{ width:"100%",background:"#4c1d95",color:"#c4b5fd",border:"1px solid #5b21b6",padding:"6px",borderRadius:"5px",fontWeight:"bold",cursor:"pointer",fontSize:"0.78rem",marginTop:"4px" }}>
                   📥 Load JSON
                 </button>

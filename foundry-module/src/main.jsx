@@ -15,6 +15,20 @@ const MODULE_ID = "swse-saga-builder";
 const FLAG = "plan";
 const OLD_FLAG = "characterState"; // version 1 of this module
 
+/** The house rules of this world, from the SWSE system's settings. Older versions of the system don't have all of them. */
+function houseRulesOfWorld() {
+  const get = (key) => (game.settings.settings.has(`sagaedition.${key}`) ? game.settings.get("sagaedition", key) : undefined);
+  const rules = Object.fromEntries(["mergeAthletics", "mergeAgility", "mergeDiplomacy", "knowledgeForce", "skillFocusDelay"].map((key) => [key, !!get(key)]));
+  const focus = get("skillFocusCalculation");
+  if (focus && focus !== "default") rules.skillFocus = focus;
+  rules.bonusKnowledge = Number(get("lilLiteralistHomebrewBonusTrainedSkill")) || 0;
+  const points = Number(get("homebrewAdjustPointBuy")) || 25;
+  const droids = Number(get("homebrewAdjustPointBuyDroid")) || 21;
+  if (points !== 25) rules.pointBuy = points;
+  if (droids !== 21) rules.pointBuyDroid = droids;
+  return rules;
+}
+
 const windows = new Map();
 let SagaBuilderApp;
 
@@ -91,9 +105,11 @@ Hooks.once("init", () => {
       shadow.append(style, mount);
 
       const { ch, notes } = loadPlan(this.actor ?? game.user, this.actor);
+      ch.houseRules = houseRulesOfWorld();
       const host = {
         storage: memoryStorage(ch),
         notes,
+        houseRules: ch.houseRules,
         onChange: (next) => {
           const text = JSON.stringify(next);
           this.#lastSaved ??= text; // the first call only reports what was loaded

@@ -37,6 +37,8 @@ export const ALL_SKILLS = [
   { name: "Use the Force", ability: "cha" },
 ];
 export const SKILL_NAMES = ALL_SKILLS.map((s) => s.name);
+// Skills that only exist under house rules, see house-rules.js.
+export const HOUSE_SKILLS = ["Agility", "Athletics", "Diplomacy", "Knowledge (Force)"];
 const KNOWLEDGE = SKILL_NAMES.filter((s) => s.startsWith("Knowledge ("));
 
 // Size modifiers (Core Rulebook, ch. 9 "Size"): Reflex, Stealth, grapple, damage threshold.
@@ -136,7 +138,7 @@ const CHOICE_OPTIONS = {
   proficientWeapon: WEAPON_GROUPS,
   focusedWeapon: WEAPON_GROUPS,
   doubleAttackWeapon: WEAPON_GROUPS,
-  trainedSkill: SKILL_NAMES,
+  trainedSkill: [...SKILL_NAMES, ...HOUSE_SKILLS],
   exoticWeapon: EXOTIC_WEAPONS,
 };
 export const FEAT_BASES = RULES.feats;

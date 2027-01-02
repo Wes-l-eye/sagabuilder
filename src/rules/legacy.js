@@ -1,7 +1,8 @@
 // Upgrades characters saved by the old builder (schema 1, internal ids) to schema 2 (compendium names).
 // Anything the old builder invented that has no Saga Edition equivalent is dropped and reported.
 import LEGACY from "./legacy-ids.json" with { type: "json" };
-import { CLASSES_BY_NAME, SPECIES_BY_NAME, featById, TALENTS_BY_NAME, FORCE_POWERS_BY_NAME, WEAPONS_BY_NAME, ARMOR_BY_NAME, EQUIPMENT_BY_NAME, DESTINIES, SKILL_NAMES } from "./data.js";
+import { CLASSES_BY_NAME, SPECIES_BY_NAME, featById, TALENTS_BY_NAME, FORCE_POWERS_BY_NAME, WEAPONS_BY_NAME, ARMOR_BY_NAME, EQUIPMENT_BY_NAME, DESTINIES } from "./data.js";
+import { KNOWN_SKILLS } from "./house-rules.js";
 
 export const SCHEMA_VERSION = 2;
 
@@ -14,6 +15,7 @@ export const DEFAULT_CH = {
   forcePointsUsed: 0, darkSideScore: 0, conditionTrack: 0, secondWindUsed: 0, destinyPoints: 0,
   currentHP: null, destiny: null, droidLocomotion: "Walking",
   credits: 0, weapons: [], armor: [], gear: [],
+  houseRules: {},
 };
 
 const pick = (table, id, exists) => {
@@ -24,9 +26,9 @@ const pick = (table, id, exists) => {
 };
 
 function dropUnknownSkills(ch, notes) {
-  const bad = (ch.trainedSkills || []).filter((sk) => !SKILL_NAMES.includes(sk));
+  const bad = (ch.trainedSkills || []).filter((sk) => !KNOWN_SKILLS.includes(sk));
   if (bad.length) {
-    ch.trainedSkills = ch.trainedSkills.filter((sk) => SKILL_NAMES.includes(sk));
+    ch.trainedSkills = ch.trainedSkills.filter((sk) => KNOWN_SKILLS.includes(sk));
     notes.push(`Removed trained skills that aren't Saga Edition skills: ${bad.join(", ")}`);
   }
   return { ch, notes };
