@@ -83,7 +83,9 @@ function prereqContext(ch, state) {
   return {
     level: state.level, bab: state.bab, abilities: state.scores,
     trained: withParts(ch, trainedIn(ch)), feats: featsWithParts(ch, state.feats), talents: new Set(state.talents),
+    talentGroups: state.talents.map((n) => TALENTS_BY_NAME.get(n)).filter(Boolean).map((t) => [t.tree, ...t.providers]),
     species: sp.name, speciesTraits: new Set(sp.traits), size: sp.size, droid: sp.droid,
+    classFeatures: new Set(Object.entries(state.classCounts).flatMap(([name, n]) => CLASSES_BY_NAME.get(name)?.levels.slice(0, n).flatMap((l) => l.grants) ?? [])),
     classes: new Map(Object.entries(state.classCounts)), forcePowers: new Set(ch.forcePowers || []),
     forceTechniques: state.techniques.length, forceSecrets: state.secrets.length,
     darkSide: Number.isFinite(ch.darkSideScore) ? ch.darkSideScore : null,
