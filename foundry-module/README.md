@@ -18,6 +18,7 @@ You need Foundry v14 and the
 
 - **New character:** press **Saga Builder** at the top of the Actors tab.
 - **Existing character:** open its sheet and choose **Saga Builder** from the menu in the title bar.
+- **House rules:** the builder follows the ones in your world's system settings, such as merged skills (SWSE 14.10.2 or later), Skill Focus and ability points.
 - When the plan is ready, open **Save & Create** and press **Create this character**.
 
 Your plan is saved as you go. The builder always makes a new actor and never changes an existing sheet. Players need
