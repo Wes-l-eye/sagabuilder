@@ -117,9 +117,9 @@ export function buildFoundryExport(ch) {
   for (const w of ch.weapons || []) phase2.push({ name: w.id, type: "weapon", equip: "equipped", ...(w.qty > 1 ? { quantity: w.qty } : {}) });
   for (const a of ch.armor || []) phase2.push({ name: a.id, type: "armor", equip: "equipped" });
   // The system finds equipment and droid systems only when told which compendium to search.
-  for (const g of ch.gear || []) phase2.push({ name: g.id, type: "equipment", pack: "swse.equipment", ...(g.qty > 1 ? { quantity: g.qty } : {}) });
+  for (const g of ch.gear || []) phase2.push({ name: g.id, type: "equipment", pack: "sagaedition.equipment", ...(g.qty > 1 ? { quantity: g.qty } : {}) });
   // A droid moves only with an installed locomotion system; the species' speed traits key off it.
-  if (sp.droid) phase2.push({ name: ch.droidLocomotion || "Walking", type: "droid system", pack: "swse.droid-systems", equip: "installed" });
+  if (sp.droid) phase2.push({ name: ch.droidLocomotion || "Walking", type: "droid system", pack: "sagaedition.droid-systems", equip: "installed" });
   if (ch.destiny) phase2.push({ name: ch.destiny, type: "destiny" });
 
   const actor = {
@@ -174,7 +174,7 @@ if (!text) return;
 let data;
 try { data = JSON.parse(text); } catch (e) { return ui.notifications.error("That text is not valid JSON."); }
 if (data?.format !== "${EXPORT_FORMAT}") return ui.notifications.error("That is not a Saga Builder Foundry export.");
-if (game.system.id !== "swse") return ui.notifications.error("This world does not use the Star Wars Saga Edition system.");
+if (game.system.id !== "sagaedition") return ui.notifications.error("This world does not use the Star Wars Saga Edition system.");
 const problems = [...(data.warnings || [])];
 
 // Foundry drops skills it doesn't know while creating the actor (and can change the data passed in),

@@ -11,7 +11,7 @@ if (!text) return;
 let data;
 try { data = JSON.parse(text); } catch (e) { return ui.notifications.error("That text is not valid JSON."); }
 if (data?.format !== "saga-builder/foundry-swse") return ui.notifications.error("That is not a Saga Builder Foundry export.");
-if (game.system.id !== "swse") return ui.notifications.error("This world does not use the Star Wars Saga Edition system.");
+if (game.system.id !== "sagaedition") return ui.notifications.error("This world does not use the Star Wars Saga Edition system.");
 const problems = [...(data.warnings || [])];
 
 // Foundry drops skills it doesn't know while creating the actor (and can change the data passed in),

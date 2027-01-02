@@ -152,7 +152,7 @@
     {
       "name": "Walking",
       "type": "droid system",
-      "pack": "swse.droid-systems",
+      "pack": "sagaedition.droid-systems",
       "equip": "installed",
       "phase": 2
     }

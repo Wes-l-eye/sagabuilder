@@ -206,8 +206,8 @@ test("export matches the Foundry system checkout", { skip: !process.env.SWSE_SYS
   assert.ok(fs.readFileSync(path.join(root, "module/swse.mjs"), "utf8").includes("SWSEActor,"), "game.swse.SWSEActor exists");
   // What the import macro relies on since the first Wes-PC test run.
   assert.ok(template.Item.types.includes("droid system"), "droid system item type");
-  const packs = JSON.parse(fs.readFileSync(path.join(root, "system.json"), "utf8")).packs.map((p) => `swse.${p.name}`);
-  for (const p of ["swse.equipment", "swse.droid-systems", "swse.traits"]) assert.ok(packs.includes(p), `pack ${p}`);
+  const packs = JSON.parse(fs.readFileSync(path.join(root, "system.json"), "utf8")).packs.map((p) => `sagaedition.${p.name}`);
+  for (const p of ["sagaedition.equipment", "sagaedition.droid-systems", "sagaedition.traits"]) assert.ok(packs.includes(p), `pack ${p}`);
   assert.ok(/async equipItem\(item, equipType, options\)/.test(systemSrc), "SWSEActor.equipItem exists");
   assert.ok(/get baseAttackBonus\(\)/.test(systemSrc), "actor.baseAttackBonus getter");
   assert.ok(/if \(item\.pack\)/.test(fs.readFileSync(path.join(root, "module/compendium/compendium-util.mjs"), "utf8")), "addItems honours item.pack");
@@ -309,7 +309,7 @@ test("export: picks carry the slot they used, increases and gear go in the syste
   assert.deepEqual(e.abilityIncreases, [{ level: 4, abilities: ["intelligence", "dexterity"] }]);
   assert.equal(e.items.find((i) => i.type === "weapon").equip, "equipped");
   assert.equal(e.items.find((i) => i.type === "armor").equip, "equipped");
-  assert.deepEqual(e.items.find((i) => i.type === "equipment"), { name: "Medpac", type: "equipment", pack: "swse.equipment", quantity: 2, phase: 2 });
+  assert.deepEqual(e.items.find((i) => i.type === "equipment"), { name: "Medpac", type: "equipment", pack: "sagaedition.equipment", quantity: 2, phase: 2 });
   assert.equal(e.actor.system.darkside.value, 2);
   assert.deepEqual(e.current, { hp: null, forcePoints: 6 }); // 5 + floor(4/2) - 1 used
   assert.ok(!e.actor.system.skills.Insight);
@@ -322,7 +322,7 @@ test("droids get a locomotion system, and speed follows it", () => {
   const t = calculateTimeline(ch);
   assert.equal(deriveStats(ch, t[0]).speed, 6);
   assert.deepEqual(buildFoundryExport(ch).items.find((i) => i.type === "droid system"),
-    { name: "Walking", type: "droid system", pack: "swse.droid-systems", equip: "installed", phase: 2 });
+    { name: "Walking", type: "droid system", pack: "sagaedition.droid-systems", equip: "installed", phase: 2 });
   const wheeled = { ...ch, droidLocomotion: "Wheeled" };
   assert.equal(deriveStats(wheeled, calculateTimeline(wheeled)[0]).speed, 8);
   assert.equal(buildFoundryExport(wheeled).items.find((i) => i.type === "droid system").name, "Wheeled");
@@ -348,7 +348,7 @@ async function runMacroWithFakeFoundry(exportData, { dropSkills = [] } = {}) {
   };
   const g = {
     foundry: { applications: { api: { DialogV2: { prompt: async () => JSON.stringify(exportData) } } }, utils: { deepClone: (o) => JSON.parse(JSON.stringify(o)) } },
-    game: { system: { id: "swse" }, swse: { SWSEActor: { async create([src]) {
+    game: { system: { id: "sagaedition" }, swse: { SWSEActor: { async create([src]) {
       // Like Foundry: keep only skills the data model knows, and strip the rest from the source too.
       for (const k of Object.keys(src.system.skills)) { if (dropSkills.includes(k)) delete src.system.skills[k]; else actor.system.skills[k] = { trained: !!src.system.skills[k].trained }; }
       return [actor];
