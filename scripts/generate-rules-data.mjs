@@ -55,6 +55,7 @@ function prereq(p) {
   if (!p) return null;
   const out = { type: p.type, text: p.text };
   if (p.requirement !== undefined) out.requirement = p.requirement;
+  if (Number(p.count) > 1) out.count = Number(p.count); // "at least three of"
   if (p.children?.length) out.children = p.children.map(prereq).filter(Boolean);
   return out;
 }

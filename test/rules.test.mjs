@@ -5,11 +5,12 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import {
-  SPECIES_BY_NAME, CLASSES_BY_NAME, CLASSES, FEATS, FEAT_BASES_BY_NAME, featById, TALENTS, TALENTS_BY_NAME, SKILL_NAMES, talentsFor, WEAPONS_BY_NAME,
+  SPECIES_BY_NAME, CLASSES_BY_NAME, CLASSES, FEATS, FEAT_BASES_BY_NAME, featById, TALENTS, TALENTS_BY_NAME, SKILL_NAMES, talentsFor, WEAPONS_BY_NAME, FORCE_POWERS,
 } from "../src/rules/data.js";
-import { calculateTimeline, calcSkillSlots, classSkillsFor, deriveStats, featEligibility } from "../src/rules/engine.js";
+import { calculateTimeline, calcSkillSlots, classEligibility, classSkillsFor, deriveStats, featEligibility, talentEligibility } from "../src/rules/engine.js";
 import { buildFoundryExport, FOUNDRY_IMPORT_MACRO } from "../src/rules/foundry-export.js";
 import { pointBuyTotal, skillsFor, slotsUsed, toggleTrained, trainedIn } from "../src/rules/house-rules.js";
+import { checkPrereq } from "../src/rules/prereq.js";
 import { DEFAULT_CH, migrateCharacter } from "../src/rules/legacy.js";
 
 const make = (over) => ({ ...DEFAULT_CH, ...over, abilityScores: { ...DEFAULT_CH.abilityScores, ...(over.abilityScores || {}) } });
@@ -463,4 +464,65 @@ test("house rules: saves keep them, and the export names the merged skill", () =
   const e = buildFoundryExport(ch);
   assert.ok(e.actor.system.skills.Diplomacy.trained && !e.actor.system.skills.Persuasion);
   assert.equal(e.expected.trainedSkills, 1);
+});
+
+// ── Requirements that count talents or leave a choice open ──────────────────────────────────────
+const nodesOf = (n) => (!n ? [] : [n, ...(n.children || []).flatMap(nodesOf)]);
+const everything = () => ({
+  level: 20, bab: 20, abilities: { str: 30, dex: 30, con: 30, int: 30, wis: 30, cha: 30 }, trained: new Set(SKILL_NAMES),
+  feats: new Set(FEATS.map((f) => f.id)), talents: new Set(TALENTS.map((t) => t.name)), talentGroups: TALENTS.map((t) => [t.tree, ...t.providers]),
+  species: "Human", speciesTraits: new Set(), classFeatures: new Set(CLASSES.flatMap((c) => c.levels.flatMap((l) => l.grants))), size: "Medium", classes: new Map(CLASSES.map((c) => [c.name, 1])), forcePowers: new Set(FORCE_POWERS.map((p) => p.name)),
+  forceTechniques: 20, forceSecrets: 20, darkSide: 30,
+});
+
+test("prerequisites: a character with everything meets every feat and talent requirement in the data", () => {
+  const ctx = everything(), stuck = [];
+  for (const x of [...CLASSES, ...FEATS, ...TALENTS]) for (const n of nodesOf(x.prereq)) {
+    if (!["FEAT", "TALENT"].includes(n.type) || checkPrereq(n, ctx, x.payload || "").ok) continue;
+    stuck.push(`${x.id && x.base ? x.id : x.name}: ${n.requirement}`);
+  }
+  // Exotic and natural weapons aren't choices in the builder; each of these is one of several alternatives.
+  assert.deepEqual([...new Set(stuck)].sort(), ["Melee Duelist: Weapon Focus (Exotic Melee Weapons)", "Melee Duelist: Weapon Focus (Melee Natural Weapons)"]);
+});
+
+test("prerequisites: only species rules keep a talent or class from a character with everything", () => {
+  const ctx = everything();
+  assert.deepEqual(TALENTS.filter((t) => !checkPrereq(t.prereq, ctx).ok).map((t) => t.name), []);
+  assert.deepEqual(CLASSES.filter((c) => !checkPrereq(c.prereq, ctx).ok).map((c) => c.name), ["Shaper"]); // Yuuzhan Vong only
+});
+
+test("prestige classes: a Bounty Hunter's Familiar Foe opens the talents that need it", () => {
+  const state = (n) => ({ level: 7 + n, bab: 7, scores: everything().abilities, classCounts: { Scout: 7, "Bounty Hunter": n }, feats: [], talents: [], techniques: [], secrets: [] });
+  const ok = (n) => talentEligibility(TALENTS_BY_NAME.get("Familiar Enemies"), DEFAULT_CH, state(n)).ok;
+  assert.deepEqual([ok(1), ok(2)], [false, true]);
+});
+
+test("prestige classes: Force Adept needs three Force talents, from any Force tree", () => {
+  const talents = ["Telekinetic Savant", "Telekinetic Prodigy", "Equilibrium"];
+  const jedi7 = (n) => make({
+    name: "Adept", species: "Human", level: 7, abilityScores: { wis: 14, cha: 14 }, trainedSkills: ["Use the Force"],
+    levelPlan: Object.fromEntries([1, 2, 3, 4, 5, 6, 7].map((l) => [l, { classId: "Jedi", ...(l % 2 && talents[(l - 1) / 2] && (l - 1) / 2 < n ? { talent: talents[(l - 1) / 2] } : {}) }])),
+  });
+  const check = (n) => { const ch = jedi7(n), t = last(calculateTimeline(ch)); return classEligibility(CLASSES_BY_NAME.get("Force Adept"), ch, { level: 7, bab: t.bab, scores: t.snapshotScores, classCounts: t.classCounts, feats: t.feats, talents: t.talents, techniques: [], secrets: [] }); };
+  assert.deepEqual(check(2).unmet, ["At least three Force Talents"]);
+  assert.ok(check(3).ok, check(3).unmet.join());
+});
+
+test("prestige classes: the count runs over all listed trees, and other trees don't help", () => {
+  const ctx = (...trees) => ({ ...everything(), talentGroups: trees.map((t) => [t]) });
+  const ok = (cls, ...trees) => checkPrereq(CLASSES_BY_NAME.get(cls).prereq, ctx(...trees)).ok;
+  assert.ok(ok("Pathfinder", "Awareness", "Survivor") && ok("Pathfinder", "Camouflage", "Camouflage"));
+  assert.ok(!ok("Pathfinder", "Awareness") && !ok("Pathfinder", "Awareness", "Spy"));
+  assert.ok(ok("Crime Lord", "Lineage") && !ok("Crime Lord", "Awareness"));
+});
+
+test("talents: Weapon Specialization needs Weapon Focus with any group", () => {
+  const t = TALENTS_BY_NAME.get("Weapon Specialization");
+  const ctx = (feats) => ({ ...everything(), feats: new Set(feats) });
+  assert.ok(checkPrereq(t.prereq, ctx(["Weapon Focus (Rifles)"])).ok);
+  assert.ok(!checkPrereq(t.prereq, ctx(["Point-Blank Shot"])).ok);
+  // Single Weapon Flourish names its groups: pistols are not among them.
+  const s = TALENTS_BY_NAME.get("Single Weapon Flourish I");
+  assert.ok(checkPrereq(s.prereq, ctx(["Weapon Finesse", "Double Attack (Advanced Melee Weapons)"])).ok);
+  assert.ok(!checkPrereq(s.prereq, ctx(["Weapon Finesse", "Double Attack (Pistols)"])).ok);
 });
